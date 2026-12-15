@@ -221,7 +221,7 @@ function pintarRuta() {
   const R = ruta();
   $("ruta-lista").innerHTML = `<h2>Tu ruta de visitas</h2>
     ${R.length ? R.map((t, i) => `<div class="tramo"><b class="num">${i + 1}</b><span>${esc(t.nombre)}<small>${esc(t.zona)}</small></span><span class="flechas"><button data-subir="${t.id}" aria-label="Subir"${i ? "" : " disabled"}>↑</button> <button data-bajar="${t.id}" aria-label="Bajar"${i < R.length - 1 ? "" : " disabled"}>↓</button></span></div>`).join("")
-      + `<a class="b grande amarillo" style="display:grid;place-items:center;text-decoration:none;margin-top:16px" target="_blank" rel="noopener" href="${googleMaps(R)}">Abrir la ruta en Google Maps</a><p style="color:var(--gris);margin-top:8px">Sale desde donde estés. Para ir en guagua, elige el icono de transporte público.</p>`
+      + `<a class="b grande amarillo" style="display:grid;place-items:center;text-decoration:none;margin-top:16px" target="_blank" rel="noopener" href="${googleMaps(R)}">Abrir la ruta en Google Maps</a><p style="color:var(--gris);margin-top:8px">${D.origen ? "Ida y vuelta desde casa." : "Sale desde donde estés."} Si Google Maps no da la ruta entera en guagua, abre cada taller y mira su ida y su vuelta.</p>`
       : `<p class="vacio">Todavía no has elegido talleres. Elígelos en Talleres.</p>`}<div class="abajo"></div>`;
   if (!window.maplibregl || ui.vista !== "ruta") return;
   // Mapa gratis de OpenFreeMap (sin registro ni límites). Los datos del mapa son de OpenStreetMap.
@@ -239,8 +239,9 @@ function pintarRuta() {
 }
 const lineaRuta = () => ({ type: "Feature", geometry: { type: "LineString", coordinates: ruta().filter(t => t.lat != null).map(t => [t.lon, t.lat]) } });
 const sitio = t => t.lat != null ? t.lat + "," + t.lon : encodeURIComponent(t.direccion || t.nombre + ", Las Palmas de Gran Canaria");
-const googleMaps = R => "https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" + sitio(R[R.length - 1])
-  + (R.length > 1 ? "&waypoints=" + R.slice(0, -1).map(sitio).join("|") : "");
+// Ruta completa: sale de casa, pasa por los talleres en orden y vuelve a casa (si sabemos dónde es)
+const googleMaps = R => "https://www.google.com/maps/dir/?api=1&travelmode=transit" + (D.origen ? "&origin=" + encodeURIComponent(D.origen) + "&destination=" + encodeURIComponent(D.origen) + "&waypoints=" + R.map(sitio).join("|")
+  : "&destination=" + sitio(R[R.length - 1]) + (R.length > 1 ? "&waypoints=" + R.slice(0, -1).map(sitio).join("|") : ""));
 
 // ——— Talleres ———
 function pintarTalleres() {
@@ -254,10 +255,13 @@ const digitos = tel => { let d = String(tel || "").replace(/\D/g, ""); if (d.sta
 const movilEs = tel => /^[67]/.test(digitos(tel));
 const MENSAJE = "Hola, buenas. Soy Emmanuel, un estudiante de la zona. Estoy preparando una herramienta para talleres: el cliente recibe por WhatsApp una animación que le explica lo que tiene su coche, con el precio y cuándo estará listo. ¿Podría pasarme unos 10 minutos por el taller para enseñársela y que me dé su opinión? No vengo a venderle nada, solo quiero saber si les sería útil. ¡Gracias!";
 const enlace = (href, texto, clase) => `<a class="b grande ${clase}" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(href)}">${texto}</a>`;
+// Ida y vuelta en guagua con Google Maps (tiene los horarios de Global al día). La casa (D.origen) solo llega tras entrar.
+const guagua = (desde, hasta) => "https://www.google.com/maps/dir/?api=1&travelmode=transit" + (desde ? "&origin=" + encodeURIComponent(desde) : "") + "&destination=" + encodeURIComponent(hasta);
 function contacto(t) {
-  const d = digitos(t.telefono), destino = t.lat != null ? t.lat + "," + t.lon : (t.direccion || t.nombre + ", Gran Canaria");
+  const d = digitos(t.telefono), lugar = t.lat != null ? t.lat + "," + t.lon : (t.direccion || t.nombre + ", Gran Canaria");
   return (d ? enlace("https://wa.me/34" + d + "?text=" + encodeURIComponent(MENSAJE), "Escribir por WhatsApp", "amarillo") + enlace("tel:+34" + d, "Llamar", "borde") : "")
-    + enlace("https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" + encodeURIComponent(destino), "Cómo llegar en guagua", "borde");
+    + `<div class="botones" style="margin-top:0">${enlace(guagua(D.origen, lugar), "Ida en guagua", "borde")}${D.origen ? enlace(guagua(lugar, D.origen), "Vuelta en guagua", "borde") : ""}</div>`
+    + `<p style="color:var(--gris)">En Google Maps, toca «Salir ahora» para elegir el día y la hora. Antes de ir, mira que haya guagua de vuelta.${t.horario ? " Horario del taller: " + esc(t.horario) + "." : ""}</p>`;
 }
 
 // ——— Decisiones ———
