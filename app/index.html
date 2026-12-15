@@ -87,6 +87,8 @@
   .lib-cab .onda { display:inline-block; margin-right:6px; }
   .lib-dice, .lib-resp { margin:0; font-size:14px; } .lib-resp b { color:var(--azul); }
   .ordenes { display:flex; flex-direction:column; gap:6px; } .ordenes button { border:1px solid #c3cbd3; background:#fff; border-radius:8px; padding:9px 12px; font:500 14px/1.3 inherit; color:var(--tinta); text-align:left; }
+  .buscar { width:100%; box-sizing:border-box; border:1px solid #c3cbd3; border-radius:10px; padding:11px 12px; font:inherit; background:#fff; }
+  .grupo h3 { margin:0 0 4px; font-size:15px; display:flex; justify-content:space-between; align-items:baseline; } .grupo h3 .suave { font-weight:400; }
   .aviso-voz { margin:10px 0 0; padding:10px 12px; background:#fff3dc; color:var(--tinta); font-size:13px; border-radius:8px; }
   .faq h3 { margin:0 0 4px; font-size:15px; } .faq details { border-bottom:1px solid var(--linea); padding:12px 0; } .faq summary { font-weight:600; cursor:pointer; } .faq details p { margin:8px 0 0; color:var(--gris); }
   .tabla { border-top:1px solid var(--linea); padding-top:14px; } .tabla h3 { margin:0 0 8px; font-size:15px; }
@@ -132,6 +134,9 @@ const $ = id => document.getElementById(id);
 // ——— Cuándo estará: horario del taller, trabajo que hay delante, llegada de la pieza y duración ———
 const HORARIO = [[8, 13], [15, 18]];                                   // lunes a viernes
 const FESTIVOS = ["1-1", "6-1", "1-5", "15-8", "12-10", "1-11", "6-12", "8-12", "25-12"]; // el taller añadiría los suyos
+const PROV = { nombre: "Recambios Ejemplo", telefono: "600 111 222" }; // el proveedor de siempre del taller (inventado)
+const OTROS = [{ coche: "Hyundai i20", matricula: "8765 WXY", de: "Jorge", grupo: "respuesta", est: "Visto", col: "c-az" }, { coche: "Renault Clio", matricula: "5678 BCD", de: "Pedro", grupo: "recoger", est: "Listo", col: "c-bien" }, { coche: "Citroën C3", matricula: "4321 STV", de: "Elena", grupo: "recoger", est: "Listo", col: "c-bien" }];
+const GRUPOS = [["respuesta", "Esperando respuesta"], ["empezar", "Por empezar"], ["marcha", "En marcha"], ["recoger", "Para recoger"]];
 const COLA = [{ coche: "Ford Focus", matricula: "9012 FGH", de: "Ana", min: 90, est: "En marcha" }, { coche: "Opel Corsa", matricula: "3456 JKL", de: "Luis", min: 60, est: "En espera" }];
 const MARGEN = 30, PIEZAS = { 0: "Está en el taller", 1: "Llega en 1 día laborable", 2: "Llega en 2 días laborables", 3: "Llega en 3 días laborables", 5: "Llega en 5 días laborables" };
 const CITAS = [{ coche: "Toyota Yaris", de: "Marta", dias: 1, h: 9, que: "revisión" }, { coche: "Kia Picanto", de: "Iván", dias: 2, h: 8, que: "ruido al frenar" }, { coche: "Peugeot 208", de: "Rosa", dias: 3, h: 15, que: "cambio de aceite", pieza: "aceite y filtro" }];
@@ -281,9 +286,9 @@ function escenas(k, m) {
 
 // ——— Estado ———
 // lista → coche → revision ⇄ punto → whatsapp → enviado → aceptado/rechazado → empezado → listo
-const inicial = () => ({ estado: "lista", matricula: "", modelo: "", nombre: "", telefono: "", rev: {}, punto: null, foto: null, visto: false, duda: null, elegidos: [], motivo: null, fin: null, retraso: 0, t: {} });
+const inicial = () => ({ estado: "lista", matricula: "", modelo: "", nombre: "", telefono: "", rev: {}, punto: null, foto: null, visto: false, duda: null, elegidos: [], pedido: null, tengo: [], motivo: null, fin: null, retraso: 0, t: {} });
 let S = inicial(), pila = [], antes = null;
-const ui = { ver: "a", pagina: null, ficha: false, cal: false, escucha: false, libreta: false, lib: null, esc: 0, suena: false, voz: true, turno: 0 };
+const ui = { ver: "a", pagina: null, ficha: false, vista: "hoy", busca: "", escucha: false, libreta: false, lib: null, esc: 0, suena: false, voz: true, turno: 0 };
 try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.estado) S = { ...inicial(), ...g }; } catch (e) {}
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) {} };
 function hacer(cambio) { pila.push(JSON.stringify(S)); cambio(); guardar(); pintar(); }
@@ -315,13 +320,13 @@ function situacion() {
   if (S.estado === "enviado") return S.duda === "pendiente" ? ["Tiene una duda", "c-mal"] : [S.visto ? "Visto" : "Enviado", "c-az"];
   return { aceptado: ["Aceptado", "c-bien"], rechazado: ["Dijo que no", "c-mal"], empezado: ["En marcha", "c-az"], listo: ["Listo", "c-bien"] }[S.estado];
 }
-const fila = (c, m, de, est, col, acc) => `<${acc ? `button data-accion="${acc}"` : "div"} class="linea-l"><span><b>${esc(c)}</b>${placa(m)} <span class="suave" style="display:inline">${esc(de)}</span></span><span class="der ${col}">${est}</span></${acc ? "button" : "div"}>`;
+const fila = (c, m, de, est, col, acc) => `<${acc ? `button data-accion="${acc}"` : "div"} class="linea-l" data-txt="${esc((c + " " + m + " " + de).toLowerCase())}"><span><b>${esc(c)}</b>${placa(m)} <span class="suave" style="display:inline">${esc(de)}</span></span><span class="der ${col}">${est}</span></${acc ? "button" : "div"}>`;
 function pintarA() {
   const n = esc(S.nombre); let h;
   if (S.estado === "lista" || (enviado() && !ui.ficha)) {
     const s = enviado() && situacion();
-    const tabs = `<div class="pestanas"><button data-accion="vista-hoy" class="${ui.cal ? "" : "activo"}" aria-pressed="${!ui.cal}">Hoy</button><button data-accion="vista-cal" class="${ui.cal ? "activo" : ""}" aria-pressed="${ui.cal}">Calendario</button></div>`;
-    h = barra(ui.cal ? "Calendario" : "Coches de hoy") + tabs + (ui.cal ? calendario() : `<div class="contenido"><div class="lista">${s ? fila(S.modelo, S.matricula, S.nombre, s[0], s[1], "ficha") : ""}${COLA.map(c => fila(c.coche, c.matricula, c.de, c.est, "c-az")).join("")}${fila("Renault Clio", "5678 BCD", "Pedro", "Listo", "c-bien")}</div></div>${s ? "" : `<div class="pie"><button class="btn" data-accion="nuevo">Revisar un coche</button></div>`}`);
+    const tabs = `<div class="pestanas">${[["hoy", "Hoy"], ["cal", "Calendario"], ["ped", "Pedidos"]].map(([v, t]) => `<button data-accion="vista-${v}" class="${ui.vista === v ? "activo" : ""}" aria-pressed="${ui.vista === v}">${t}${v === "ped" && porPedir().length ? ` (${porPedir().length})` : ""}</button>`).join("")}</div>`;
+    h = barra({ hoy: "Coches de hoy", cal: "Calendario", ped: "Pedidos" }[ui.vista]) + tabs + (ui.vista === "cal" ? calendario() : ui.vista === "ped" ? vistaPedidos() : listaCoches(s));
   } else if (S.estado === "coche") {
     h = barra("¿Qué coche es?", "volver") + `<div class="contenido">${campo("matricula", "Matrícula", S.matricula, "0000 XXX")}${campo("modelo", "Coche", S.modelo, "Marca y modelo")}${campo("nombre", "Nombre del cliente", S.nombre)}${campo("telefono", "Teléfono", S.telefono, "", "tel")}<button class="btn texto" data-accion="ejemplo">Rellenar con un ejemplo</button></div><div class="pie"><button class="btn" id="seguir" data-accion="a-revision">Seguir</button></div>`;
   } else if (S.estado === "revision") {
@@ -348,8 +353,45 @@ function pintarA() {
       ${enMarcha() ? `<div class="cuando"><span class="suave">Prometido para</span><b>${fecha(S.fin)}</b><span class="suave">Aceptado a las ${hora(S.t.resp)}. Queda guardado.</span></div><div class="lista">${S.elegidos.map(k => `<div class="linea-l"><b>${P[k].pieza}</b><span class="der">${euros(pre(k))}</span></div>`).join("")}</div><div class="total"><span>Total</span><b>${euros(total(S.elegidos))}</b></div>` : ""}
       <p class="suave">Teléfono: ${esc(S.telefono)}</p></div>${bot ? `<div class="pie">${bot}${["aceptado", "empezado"].includes(S.estado) ? `<button class="btn texto" data-accion="retraso">Avisar de 1 hora de retraso</button>` : ""}</div>` : ""}`;
   }
-  poner("app-a", h + panelLibreta()); refrescar();
+  poner("app-a", h + panelLibreta()); filtrar(); refrescar();
 }
+// ——— Coches de hoy, por estados y con buscador ———
+function listaCoches(s) {
+  const L = [];
+  if (s) L.push([{ enviado: "respuesta", aceptado: "empezar", empezado: "marcha", listo: "recoger", rechazado: "recoger" }[S.estado], fila(S.modelo, S.matricula, S.nombre, s[0], s[1], "ficha")]);
+  COLA.forEach(c => L.push([c.est === "En marcha" ? "marcha" : "empezar", fila(c.coche, c.matricula, c.de, c.est === "En marcha" ? "En marcha" : "Le toca después", "c-az")]));
+  OTROS.forEach(c => L.push([c.grupo, fila(c.coche, c.matricula, c.de, c.est, c.col)]));
+  return `<div class="contenido"><input type="search" class="buscar" data-buscar placeholder="Buscar matrícula, coche o cliente" value="${esc(ui.busca)}" aria-label="Buscar coche">
+    ${GRUPOS.map(([g, t]) => { const F = L.filter(x => x[0] === g); return F.length ? `<div class="grupo"><h3>${t}<span class="suave">${F.length}</span></h3><div class="lista">${F.map(x => x[1]).join("")}</div></div>` : ""; }).join("")}
+    <p class="suave" id="sin-resultados" hidden>No hay ningún coche con eso.</p></div>${s ? "" : `<div class="pie"><button class="btn" data-accion="nuevo">Revisar un coche</button></div>`}`;
+}
+function filtrar() { // se filtra sin redibujar, para no perder lo que se está escribiendo
+  const q = ui.busca.toLowerCase().trim(), G = document.querySelectorAll("#app-a .grupo"); let hay = 0;
+  G.forEach(g => { let n = 0; g.querySelectorAll("[data-txt]").forEach(f => { const v = !q || f.dataset.txt.includes(q); f.hidden = !v; n += v; }); g.hidden = !n; hay += n; });
+  const z = $("sin-resultados"); if (z) z.hidden = !G.length || hay > 0;
+}
+
+// ——— Pedidos al proveedor: salen de los trabajos apuntados ———
+function pedidos() {
+  const I = [];
+  if (S.estado === "aceptado") S.elegidos.filter(k => Number(S.rev[k].pieza)).forEach(k => I.push({ pieza: P[k].pieza, coche: S.modelo, de: S.nombre, cuando: "" }));
+  CITAS.filter(c => c.pieza).forEach(c => I.push({ pieza: c.pieza.charAt(0).toUpperCase() + c.pieza.slice(1), coche: c.coche, de: c.de, cuando: nomDia(alas(laborable(ahora(), c.dias), c.h)).toLowerCase().replace(/ \d.*/, "") }));
+  return I.map(i => Object.assign(i, { id: i.pieza + "|" + i.coche })).filter(i => !S.tengo.includes(i.id));
+}
+const yaPedido = i => !!(S.pedido && S.pedido.items.includes(i.id));
+const porPedir = () => pedidos().filter(i => !yaPedido(i));
+const linea = i => `${i.pieza.toLowerCase()} para el ${i.coche} de ${i.de}`;
+const mensajeProv = I => `Hola, buenas. Les escribe ${TALLER}. Necesitamos:\n${I.map(i => `- ${i.pieza} para un ${i.coche}`).join("\n")}\n¿Lo tienen y cuándo llegaría? Gracias.`;
+function vistaPedidos() {
+  const pend = porPedir(), hechos = pedidos().filter(yaPedido);
+  const fil = (i, b) => `<div class="linea-l"><span><b>${esc(i.pieza)}</b><span class="suave">${esc(i.coche)} de ${esc(i.de)}${i.cuando ? `, entra el ${esc(i.cuando)}` : ", esperando la pieza"}</span></span>${b ? `<button class="btn texto" style="width:auto" data-tengo="${esc(i.id)}">Ya lo tengo</button>` : ""}</div>`;
+  return `<div class="contenido" id="pedidos"><p class="suave">Sale de los trabajos apuntados. Si algo ya lo tiene en la estantería, toque «Ya lo tengo».</p>
+    <div class="grupo"><h3>Por pedir<span class="suave">${pend.length}</span></h3>${pend.length ? `<div class="lista">${pend.map(i => fil(i, true)).join("")}</div>
+      <p class="suave" style="margin-top:12px">Mensaje para ${PROV.nombre} (${PROV.telefono}):</p><div class="msg mio" style="max-width:100%">${esc(mensajeProv(pend)).replace(/\n/g, "<br>")}</div>` : `<p class="suave">No hay nada pendiente.</p>`}</div>
+    ${hechos.length ? `<div class="grupo"><h3>Pedido a las ${hora(S.pedido.t)}<span class="suave">${hechos.length}</span></h3><div class="lista">${hechos.map(i => fil(i, false)).join("")}</div></div>` : ""}</div>
+    ${pend.length ? `<div class="pie"><button class="btn si" data-accion="pedir-prov">Enviar el pedido por WhatsApp</button></div>` : ""}`;
+}
+
 // ——— Libreta: la ayudante de voz del mecánico. En la demo, tocar una frase = decirla en voz alta ———
 const delMismo = (o, k) => o.filter(x => x).join(k);
 function ordenes() {
@@ -361,6 +403,7 @@ function ordenes() {
   if (e === "empezado") o.push(["listo", `Libreta, el ${S.modelo} está listo`]);
   if (e === "aceptado" || e === "empezado") o.push(["retraso", "Libreta, voy con una hora de retraso"]);
   o.push(["manana", "Libreta, ¿qué tengo mañana?"], ["pedir", "Libreta, haz la lista de lo que tengo que pedir esta semana"]);
+  if (porPedir().length) o.push(["proveedor", "Libreta, pídeselo al proveedor"]);
   return o;
 }
 function decir(t) { if (!ui.voz || !synth || !window.SpeechSynthesisUtterance) return; callar(); const u = new SpeechSynthesisUtterance(t); u.lang = "es-ES"; synth.resume(); synth.speak(u); }
@@ -383,17 +426,18 @@ function libreta(id) {
     const cuando = d.toDateString() === m.toDateString() ? "Mañana" : nomDia(d).replace(/ \d.*/, "");
     return contesta(dice, E.length ? `${cuando} tienes ${E.length} ${E.length > 1 ? "cosas" : "cosa"}. ${E.map(e => `A las ${hora(e[0])}: ${e[1]}, ${e[2].charAt(0).toLowerCase() + e[2].slice(1)}.`).join(" ")}` : `${cuando} no tienes nada apuntado.`);
   }
+  if (id === "proveedor") return contesta(dice, `Le mando a ${PROV.nombre}: ${porPedir().map(linea).join("; ")}. ¿Lo envío?`, "proveedor");
   if (id === "pedir") {
-    const L = CITAS.filter(c => c.pieza).map(c => `${c.pieza} para el ${c.coche} de ${c.de} (${nomDia(alas(laborable(ahora(), c.dias), c.h)).toLowerCase().replace(/ \d.*/, "")})`);
-    if (enMarcha() && S.estado !== "listo") S.elegidos.filter(k => Number(S.rev[k].pieza)).forEach(k => L.unshift(`${P[k].pieza.toLowerCase()} para el ${S.modelo} de ${S.nombre} (ya pedidas: llegan ${nomDia(alas(laborable(S.t.resp, Number(S.rev[k].pieza)), 10)).toLowerCase().replace(/ \d.*/, "")})`));
-    return contesta(dice, (L.length ? `Esta semana: ${L.join("; ")}.` : "Esta semana no hay nada que pedir.") + " Sale de los trabajos apuntados: lo que ya tengas en la estantería no lo sé, míralo antes de pedir.");
+    const pend = porPedir(), hechos = pedidos().filter(yaPedido);
+    return contesta(dice, (pend.length ? `Esta semana tienes que pedir: ${pend.map(i => linea(i) + (i.cuando ? ` (entra el ${i.cuando})` : "")).join("; ")}.` : "Esta semana no hay nada pendiente de pedir.") + (hechos.length ? ` Ya pedido: ${hechos.map(linea).join("; ")}.` : "") + " Sale de los trabajos apuntados: lo que ya tengas en la estantería no lo sé, míralo antes de pedir.");
   }
+
 }
 function confirmar(si) {
   const c = ui.lib && ui.lib.confirmar; if (!c) return;
   if (!si) return contesta("No", "Vale, no lo envío.");
-  ACCIONES[{ envia: "enviar", listo: "listo", retraso: "retraso" }[c]]();
-  contesta("Sí", { envia: `Enviado a ${S.nombre}. Te aviso cuando conteste.`, listo: `Avisado: ${S.nombre} ya sabe que puede recogerlo.`, retraso: `Avisado: la nueva hora es ${fecha(S.fin).toLowerCase()}.` }[c]);
+  ACCIONES[{ envia: "enviar", listo: "listo", retraso: "retraso", proveedor: "pedir-prov" }[c]]();
+  contesta("Sí", { proveedor: `Enviado a ${PROV.nombre}. Te aviso cuando conteste.`, envia: `Enviado a ${S.nombre}. Te aviso cuando conteste.`, listo: `Avisado: ${S.nombre} ya sabe que puede recogerlo.`, retraso: `Avisado: la nueva hora es ${fecha(S.fin).toLowerCase()}.` }[c]);
 }
 function panelLibreta() {
   if (!ui.libreta) return `<div class="libreta"><button class="btn linea" data-accion="libreta-on">Encender Libreta</button><span class="suave">Para hablar con el móvil sin tocarlo: «Libreta, apunta…»</span></div>`;
@@ -552,7 +596,8 @@ const ACCIONES = {
   empezar: () => hacer(() => { S.estado = "empezado"; S.t.empieza = ya(); }), retraso: () => hacer(() => { S.fin = +sumar(S.fin, 60); S.retraso++; S.t.retraso = ya(); }),
   listo: () => hacer(() => { S.estado = "listo"; S.t.listo = ya(); if (movil()) ui.ver = "b"; }),
   "libreta-on": () => { ui.libreta = true; ui.lib = null; pintar(); decir("Libreta escucha. Dime."); }, "libreta-off": () => { ui.libreta = false; ui.lib = null; callar(); pintar(); },
-  "vista-hoy": () => { ui.cal = false; pintar(); }, "vista-cal": () => { ui.cal = true; pintar(); },
+  "vista-hoy": () => { ui.vista = "hoy"; pintar(); }, "vista-cal": () => { ui.vista = "cal"; pintar(); }, "vista-ped": () => { ui.vista = "ped"; pintar(); },
+  "pedir-prov": () => { const pend = porPedir(); if (pend.length) hacer(() => { S.pedido = { t: ya(), items: (S.pedido ? S.pedido.items : []).concat(pend.map(i => i.id)) }; }); },
   dictar: () => { if (ui.escucha) return; ui.escucha = true; pintar();
     setTimeout(() => { ui.escucha = false; const k = S.punto; if (S.estado !== "punto" || !S.rev[k]) return pintar(); hacer(() => Object.assign(S.rev[k], DICTADO[k].campos, { dicho: DICTADO[k].frase })); }, window.DICTA_MS ?? 1500); },
   sonar: () => { if (ui.suena) { callar(); pintarVisor(); } else tocar(); }, voz: () => { ui.voz = !ui.voz; if (ui.suena) tocar(); else pintarVisor(); },
@@ -563,6 +608,7 @@ document.addEventListener("click", e => {
   if (d.ver) { callar(); ui.ver = d.ver; pintar(); if ($("visor")) pintarVisor(); return; }
   if (d.punto) return hacer(() => { const p = P[d.punto]; S.punto = d.punto; S.estado = "punto"; if (!S.rev[d.punto]) S.rev[d.punto] = { medida: "", precio: String(p.precio), min: p.min, pieza: 0 }; });
   if (d.lib) return libreta(d.lib);
+  if (d.tengo) return hacer(() => { S.tengo = S.tengo.concat(d.tengo); });
   if (d.libSi) return confirmar(d.libSi === "1");
   if (d.pieza) return hacer(() => { const r = S.rev[S.punto]; r.pieza = d.pieza === "0" ? 0 : (Number(r.pieza) || 1); });
   if (d.detalle) { callar(); ui.esc = 0; ui.pagina = d.detalle; return pintar(); }
@@ -572,6 +618,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("focusin", e => { if (e.target.dataset.campo) antes = JSON.stringify(S); });
 document.addEventListener("input", e => {
+  if (e.target.dataset.buscar !== undefined) { ui.busca = e.target.value; return filtrar(); }
   const c = e.target.dataset.campo; if (!c) return;
   if (antes) { pila.push(antes); antes = null; $("deshacer").disabled = false; }
   (S.estado === "punto" ? S.rev[S.punto] : S)[c] = e.target.value; puesto["app-a"] = null; guardar(); refrescar();
@@ -585,7 +632,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden && ui.suena) { callar(); pintarVisor(); } });
 $("deshacer").onclick = () => { if (!pila.length) return; callar(); S = JSON.parse(pila.pop()); antes = null; guardar(); pintar(); if ($("visor")) pintarVisor(); };
-$("reiniciar").onclick = () => { callar(); ui.pagina = null; ui.ficha = false; ui.cal = false; ui.escucha = false; ui.lib = null; ui.ver = "a"; hacer(() => { S = inicial(); }); };
+$("reiniciar").onclick = () => { callar(); ui.pagina = null; ui.ficha = false; ui.vista = "hoy"; ui.busca = ""; ui.escucha = false; ui.lib = null; ui.ver = "a"; hacer(() => { S = inicial(); }); };
 if (synth) synth.getVoices(); // algunos navegadores cargan las voces con retraso
 pintar();
 </script>
