@@ -490,7 +490,9 @@ function pintarB() {
     if (enMarcha()) m += mio(`Sí, arreglen: ${nombres(S.elegidos)}.`, S.t.resp) + suyo(`Perfecto. Son ${euros(total(S.elegidos))}.`, S.t.resp);
     if (S.estado === "rechazado") m += mio("No, gracias." + (S.motivo ? ` ${MOTIVOS[S.motivo]}.` : ""), S.t.resp) + suyo("Entendido. Puede recoger el coche cuando quiera.", S.t.resp);
     if (S.retraso && enMarcha()) m += suyo(`Vamos con retraso. Nueva hora: ${fecha(S.fin).toLowerCase()}.`, S.t.retraso);
-    if (S.estado === "listo") m += suyo(`Su ${esc(S.modelo)} está listo para recoger. Total: ${euros(total(S.elegidos))}.`, S.t.listo);
+    if (S.estado === "listo") m += suyo(`Su ${esc(S.modelo)} está listo para recoger. Total: ${euros(total(S.elegidos))}.`, S.t.listo)
+      + suyo(`Gracias por confiar en nosotros. Cuando lo haya recogido, ¿nos deja su opinión en Google? Nos ayuda mucho.<button class="enlace" data-accion="resena">Dejar mi opinión</button>`, S.t.listo)
+      + (ui.resena ? `<p class="suave" style="text-align:center">En la app real se abriría la ficha del taller en Google para escribir la opinión. En esta demo no se abre.</p>` : "");
   }
   let pag = "";
   if (ui.pagina === "inicio") pag = paginaInicio(); else if (ui.pagina) pag = paginaPunto(ui.pagina);
@@ -596,6 +598,7 @@ const ACCIONES = {
   empezar: () => hacer(() => { S.estado = "empezado"; S.t.empieza = ya(); }), retraso: () => hacer(() => { S.fin = +sumar(S.fin, 60); S.retraso++; S.t.retraso = ya(); }),
   listo: () => hacer(() => { S.estado = "listo"; S.t.listo = ya(); if (movil()) ui.ver = "b"; }),
   "libreta-on": () => { ui.libreta = true; ui.lib = null; pintar(); decir("Libreta escucha. Dime."); }, "libreta-off": () => { ui.libreta = false; ui.lib = null; callar(); pintar(); },
+  resena: () => { ui.resena = true; pintar(); }, // se pide a todos los clientes por igual, sin regalos a cambio (lo exige Google y la ley)
   "vista-hoy": () => { ui.vista = "hoy"; pintar(); }, "vista-cal": () => { ui.vista = "cal"; pintar(); }, "vista-ped": () => { ui.vista = "ped"; pintar(); },
   "pedir-prov": () => { const pend = porPedir(); if (pend.length) hacer(() => { S.pedido = { t: ya(), items: (S.pedido ? S.pedido.items : []).concat(pend.map(i => i.id)) }; }); },
   dictar: () => { if (ui.escucha) return; ui.escucha = true; pintar();
@@ -632,7 +635,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden && ui.suena) { callar(); pintarVisor(); } });
 $("deshacer").onclick = () => { if (!pila.length) return; callar(); S = JSON.parse(pila.pop()); antes = null; guardar(); pintar(); if ($("visor")) pintarVisor(); };
-$("reiniciar").onclick = () => { callar(); ui.pagina = null; ui.ficha = false; ui.vista = "hoy"; ui.busca = ""; ui.escucha = false; ui.lib = null; ui.ver = "a"; hacer(() => { S = inicial(); }); };
+$("reiniciar").onclick = () => { callar(); ui.pagina = null; ui.ficha = false; ui.vista = "hoy"; ui.busca = ""; ui.resena = false; ui.escucha = false; ui.lib = null; ui.ver = "a"; hacer(() => { S = inicial(); }); };
 if (synth) synth.getVoices(); // algunos navegadores cargan las voces con retraso
 pintar();
 </script>
