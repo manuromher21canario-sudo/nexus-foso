@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#15202b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<title>Nexus</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
+<style>
+  :root { --tinta:#15202b; --amarillo:#f2c11a; --suelo:#e8ebea; --asfalto:#29333c; --gris:#5d6873; --azul:#2350a6; --rojo:#b3362d; --linea:#cfd5d8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; }
+  body { background:#cdd3d6; color:var(--tinta); font:500 16px/1.45 Barlow, system-ui, sans-serif; }
+  button, input, textarea { font:inherit; color:inherit; } button { cursor:pointer; }
+  :focus-visible { outline:3px solid var(--azul); outline-offset:2px; }
+  h1, h2, h3, p { margin:0; }
+  .app { max-width:480px; height:100dvh; margin:0 auto; background:var(--suelo); display:flex; flex-direction:column; position:relative; overflow:hidden; }
+  .rayas { height:12px; flex-shrink:0; background:repeating-linear-gradient(135deg, var(--amarillo) 0 11px, var(--tinta) 11px 22px); }
+  .vista { flex:1; overflow-y:auto; }
+  .vista[hidden] { display:none; }
+  .pad { padding:0 20px; }
+  .cond { font-family:"Barlow Condensed", Barlow, sans-serif; }
+  .cab { display:flex; justify-content:space-between; align-items:center; padding:20px 20px 0; }
+  .placa { display:flex; height:46px; border:2.5px solid var(--tinta); border-radius:5px; background:#fff; overflow:hidden; }
+  .placa i { width:24px; background:#2350a6; color:#fff; font:600 13px Barlow; font-style:normal; display:flex; align-items:flex-end; justify-content:center; padding-bottom:5px; }
+  .placa b { font:800 31px/1 "Barlow Condensed"; letter-spacing:3px; padding:5px 22px 0 18px; }
+  .fecha { text-align:right; font-weight:600; } .fecha small { display:block; color:var(--gris); font-weight:500; font-size:14px; }
+  .objetivo { padding:22px 20px 18px; } .objetivo span { color:var(--gris); font-size:15px; }
+  .objetivo h1 { font:800 36px/1 "Barlow Condensed"; margin-top:4px; text-wrap:balance; }
+  .foso { background:var(--asfalto); } .foso svg { display:block; width:100%; height:auto; }
+  .foso button { all:unset; cursor:pointer; } .foso g.plaza:focus-visible rect.marco { stroke:#fff; stroke-width:3; }
+  .fila { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 0; border-bottom:1px solid var(--linea); }
+  .enlace { border:0; background:none; color:var(--azul); font-weight:600; padding:4px 0; }
+  h2 { font:700 24px "Barlow Condensed"; margin:24px 0 10px; }
+  .orden { display:flex; gap:12px; align-items:center; width:100%; text-align:left; background:#fff; border:0; border-radius:6px; padding:12px 14px 12px 22px; margin-bottom:10px; position:relative; min-height:66px; }
+  .orden::before { content:""; position:absolute; left:0; top:0; bottom:0; width:8px; background:var(--amarillo); border-radius:6px 0 0 6px; }
+  .orden.hecha { opacity:.6; } .orden.hecha b { text-decoration:line-through; }
+  .orden span { flex:1; } .orden b { display:block; font-weight:600; font-size:17px; } .orden small { color:var(--gris); font-size:14px; }
+  .check { width:26px; height:26px; border:2px solid var(--tinta); border-radius:50%; flex-shrink:0; display:grid; place-items:center; }
+  .hecha .check { background:var(--tinta); } .hecha .check::after { content:""; width:10px; height:6px; border:solid #fff; border-width:0 0 2.5px 2.5px; transform:translate(0,-1px) rotate(-45deg); }
+  .decision { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--linea); }
+  .decision small { display:block; color:var(--gris); font-size:14px; }
+  .b { border:0; border-radius:6px; min-height:40px; padding:6px 14px; font-weight:600; background:var(--tinta); color:#fff; flex-shrink:0; }
+  .b.borde { background:none; color:var(--tinta); border:2px solid var(--tinta); }
+  .b.grande { min-height:52px; font:700 21px "Barlow Condensed"; width:100%; }
+  .b.amarillo { background:var(--amarillo); color:var(--tinta); }
+  .vacio { color:var(--gris); padding:8px 0 4px; }
+  .abajo { height:24px; }
+  nav { flex-shrink:0; display:flex; background:var(--tinta); padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; border:0; background:none; color:#aeb8c1; padding:12px 0 14px; font:600 16px "Barlow Condensed"; border-top:4px solid transparent; }
+  nav button[aria-current=page] { color:#fff; border-color:var(--amarillo); }
+  nav .encargar { color:var(--tinta); background:var(--amarillo); border-color:var(--amarillo); font-weight:700; }
+  #mapa { height:52vh; min-height:280px; background:#dfe5eb; }
+  .punto { width:14px; height:14px; border-radius:50%; background:#7d8b99; border:2px solid #fff; }
+  .pin { width:32px; height:40px; } .pin svg { display:block; }
+  .tramo { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--linea); }
+  .tramo .num { width:30px; height:30px; border-radius:50%; background:var(--azul); color:#fff; display:grid; place-items:center; font-weight:600; flex-shrink:0; }
+  .tramo span { flex:1; } .tramo small { display:block; color:var(--gris); }
+  .flechas button { border:1px solid var(--linea); background:#fff; width:36px; height:36px; border-radius:6px; }
+  .pestanas { display:flex; gap:4px; overflow-x:auto; border-bottom:1px solid var(--linea); margin:0 -20px; padding:0 20px; }
+  .pestanas button { border:0; background:none; padding:12px 8px; border-bottom:3px solid transparent; font:600 16px "Barlow Condensed"; color:var(--gris); white-space:nowrap; }
+  .pestanas button[aria-pressed=true] { color:var(--tinta); border-color:var(--tinta); }
+  .taller { width:100%; text-align:left; background:none; border:0; border-bottom:1px solid var(--linea); padding:14px 0; display:flex; justify-content:space-between; gap:10px; }
+  .taller small { display:block; color:var(--gris); } .etq { font-weight:600; font-size:14px; flex-shrink:0; }
+  .fondo { position:absolute; inset:0; background:rgba(21,32,43,.45); display:flex; align-items:flex-end; z-index:1000; }
+  .hoja { background:var(--suelo); width:100%; max-height:88%; overflow-y:auto; border-radius:14px 14px 0 0; padding:8px 20px 24px; }
+  .hoja .asa { width:40px; height:5px; border-radius:3px; background:#b9c1c7; margin:4px auto 12px; }
+  .hoja h3 { font:800 28px/1.05 "Barlow Condensed"; margin-bottom:6px; }
+  .hoja .opcion { display:block; width:100%; text-align:left; background:#fff; border:2px solid transparent; border-radius:8px; padding:12px 14px; margin-top:8px; font-weight:600; }
+  .hoja .opcion small { display:block; color:var(--gris); font-weight:500; }
+  .hoja .opcion[aria-pressed=true] { border-color:var(--tinta); }
+  .hoja textarea { width:100%; min-height:110px; border:1px solid #b9c1c7; border-radius:8px; padding:10px; font-size:16px; background:#fff; margin-top:10px; }
+  .botones { display:flex; gap:10px; margin-top:14px; } .botones > * { flex:1; }
+  .aviso { color:var(--rojo); font-weight:600; }
+  .toast { position:absolute; left:16px; right:16px; bottom:76px; background:var(--tinta); color:#fff; border-radius:8px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center; z-index:1100; }
+  .toast button { border:0; background:none; color:var(--amarillo); font-weight:600; padding:4px 0 4px 12px; }
+  .entra { animation:entra 1s cubic-bezier(.3,.7,.2,1) backwards; } @keyframes entra { from { transform:translateY(-150px); } }
+  @media (prefers-reduced-motion:reduce) { .entra { animation:none; } }
+  .demo { background:var(--amarillo); text-align:center; font-size:14px; font-weight:600; padding:4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="rayas"></div>
+  <div class="demo" id="demo" hidden>Datos de ejemplo. Lo que marques se guarda solo en este navegador.</div>
+  <main class="vista" id="v-entrar" hidden><form class="pad" id="entrar" style="padding-top:48px"><div class="placa" style="width:max-content"><i>E</i><b>NEXUS</b></div>
+    <h1 class="cond" id="entrar-titulo" style="font-size:34px;margin:28px 0 6px">Entrar</h1><p style="color:var(--gris)" id="entrar-texto">Tu contraseña de Nexus.</p>
+    <div id="alta" hidden><label style="display:block;margin-top:18px;font-weight:600">Código de alta<input id="codigo" autocomplete="off" autocapitalize="none" style="width:100%;min-height:52px;margin-top:6px;padding:10px 12px;border:2px solid var(--tinta);border-radius:6px;font-size:18px;background:#fff"></label></div>
+    <label style="display:block;margin-top:18px;font-weight:600" id="clave-etq">Contraseña</label>
+    <input type="password" id="clave" autocomplete="current-password" required minlength="1" style="width:100%;min-height:52px;margin:18px 0 10px;padding:10px 12px;border:2px solid var(--tinta);border-radius:6px;font-size:18px;background:#fff">
+    <div id="repetir-caja" hidden><label style="display:block;font-weight:600">Repítela<input type="password" id="repetir" autocomplete="new-password" style="width:100%;min-height:52px;margin:6px 0 10px;padding:10px 12px;border:2px solid var(--tinta);border-radius:6px;font-size:18px;background:#fff"></label></div>
+    <p class="aviso" id="entrar-error" role="alert"></p><button class="b grande amarillo" id="entrar-boton" style="margin-top:12px">Entrar</button></form></main>
+  <main class="vista" id="v-inicio"></main>
+  <main class="vista" id="v-ruta" hidden><div id="mapa"></div><div class="pad" id="ruta-lista"></div></main>
+  <main class="vista" id="v-talleres" hidden></main>
+  <main class="vista" id="v-decisiones" hidden></main>
+  <nav id="nav">
+    <button data-ir="inicio" aria-current="page">Inicio</button><button data-ir="ruta">Ruta</button><button data-ir="talleres">Talleres</button><button data-ir="decisiones">Decidir</button><button class="encargar" data-accion="encargar">Encargar</button>
+  </nav>
+  <div id="capa"></div>
+</div>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+<script>
+const CLAVE = "nexus-foso-demo";
+const ETAPAS = ["Encontrados", "Elegidos", "Visitados", "Probando", "Pagando"];
+const ETAPA_UNO = ["Encontrado", "Elegido", "Visitado", "Probando", "Pagando"];
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const MESES = ["ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sep.", "oct.", "nov.", "dic."];
+const API = "https://script.google.com/macros/s/AKfycbynz3P5sb2qAji1fLEEQ1bpOFqCmncOR3aeacI_xdvqRrK18ff7xz3W_reKtmkeieWxXA/exec";
+const DEMO = /[?&]demo\b/.test(location.search) || API.indexOf("PEGAR") === 0;
+const COBRO_BLOQUEADO = true; // hasta resolver lo legal
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = id => document.getElementById(id);
+const hoy = () => new Date(window.AHORA || Date.now());
+
+const GUARDA = DEMO ? CLAVE : "nexus-foso-copia";
+let D, pila = [], ui = { vista: "inicio", filtro: 1, hoja: null, toast: null, animar: true, deshacer: false };
+let clave = DEMO ? null : localStorage.getItem("nexus-foso-clave");
+try { D = JSON.parse(localStorage.getItem(GUARDA)); } catch (e) {}
+if (DEMO && (!D || !D.talleres)) D = JSON.parse(JSON.stringify(window.DEMO));
+$("demo").hidden = !DEMO;
+const guardar = () => { try { localStorage.setItem(GUARDA, JSON.stringify(D)); } catch (e) {} };
+function avisar(texto, conDeshacer) { clearTimeout(ui.reloj); ui.toast = texto; ui.deshacer = conDeshacer; ui.reloj = setTimeout(() => { ui.toast = null; pintarCapa(); }, conDeshacer ? 6000 : 8000); pintarCapa(); }
+// Hablar con el cerebro de Google. Se manda como texto para que el navegador no ponga pegas.
+async function pedir(cambios, otro) {
+  const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(otro || { clave, cambios }) });
+  return r.json();
+}
+// Primera vez (sin contraseña en Google): se crea aquí, con el código de alta que da Claude
+function modoAlta(si) {
+  ui.alta = si; $("alta").hidden = !si; $("repetir-caja").hidden = !si;
+  $("entrar-titulo").textContent = si ? "Crear tu contraseña" : "Entrar";
+  $("entrar-texto").textContent = si ? "Solo la primera vez. Escribe el código de alta que te dio Claude y elige una contraseña de al menos 10 caracteres." : "Tu contraseña de Nexus.";
+  $("clave-etq").textContent = si ? "Contraseña nueva" : "Contraseña"; $("clave").autocomplete = si ? "new-password" : "current-password";
+  $("entrar-boton").textContent = si ? "Crear y entrar" : "Entrar";
+}
+const MOTIVOS = { alta: "el código de alta no es correcto", corta: "la contraseña tiene que tener al menos 10 caracteres", "ya-hay-clave": "ya hay una contraseña; entra con ella", clave: "la contraseña no es correcta", bloqueado: "demasiados intentos; espera 15 minutos", "sin-clave": "falta poner la contraseña en Google", permiso: "eso no se puede cambiar desde aquí", "cobro-bloqueado": "cobrar está bloqueado hasta resolver lo legal" };
+const motivo = m => MOTIVOS[m] || "sin conexión";
+async function enviar(cambios, comoEstaba, ret, esDeshacer) {
+  try {
+    const r = await pedir(cambios); if (!r.ok) throw new Error(r.error);
+    if (ret) ret.ids = r.ids; D = r.datos; guardar(); pintar();
+  } catch (e) {
+    D = JSON.parse(comoEstaba); if (!esDeshacer) pila.pop(); guardar(); pintar();
+    avisar(`No se pudo guardar: ${motivo(e.message)}.`, false);
+    if (e.message === "clave") salir();
+  }
+}
+// Todo se puede deshacer: cada cambio guarda cómo estaba antes y ofrece «Deshacer» unos segundos.
+// ida = lo que se manda a Google; vuelta = lo que lo devuelve a como estaba.
+function hacer(texto, cambio, ida, vuelta) {
+  const antes = JSON.stringify(D), ret = { ids: [] };
+  pila.push({ antes, vuelta: vuelta ? () => vuelta(ret) : null });
+  cambio(); guardar(); pintar(); avisar(texto, true);
+  if (!DEMO && ida) enviar(ida(), antes, ret, false);
+}
+function deshacer() {
+  const p = pila.pop(); if (!p) return;
+  const ahora = JSON.stringify(D); D = JSON.parse(p.antes); guardar(); ui.toast = null; ui.hoja = null; pintar();
+  if (!DEMO && p.vuelta) enviar(p.vuelta(), ahora, null, true);
+}
+async function cargar() {
+  try { const r = await pedir([]); if (!r.ok) throw new Error(r.error); D = r.datos; guardar(); ui.animar = true; pintar(); return true; }
+  catch (e) { if (e.message === "sin-clave") { salir(); modoAlta(true); } else if (e.message === "clave" || e.message === "bloqueado") { salir(motivo(e.message)); } else if (D) avisar("Sin conexión: ves lo último guardado.", false); return false; }
+}
+function salir(texto) { clave = null; localStorage.removeItem("nexus-foso-clave"); D = null; pintar(); if (texto) $("entrar-error").textContent = "No se pudo entrar: " + texto + "."; }
+const poner = (tabla, id, campos) => ({ accion: "poner", tabla, id, campos });
+
+const taller = id => D.talleres.find(t => t.id === id);
+const enEtapa = n => D.talleres.filter(t => t.etapa >= n).length; // acumulado: un visitado también fue elegido
+const ruta = () => D.talleres.filter(t => t.etapa === 1).sort((a, b) => a.orden - b.orden);
+const pendientes = () => D.decisiones.filter(d => d.respuesta === null);
+
+// ——— Inicio ———
+function foso() {
+  const W = 390, ancho = (W - 20) / 5, y0 = 0;
+  let s = "";
+  ETAPAS.forEach((nom, i) => {
+    const n = enEtapa(i), x = 10 + i * ancho, cx = x + ancho / 2;
+    if (i) s += `<path d="M${x} 14V128" stroke="#f2c11a" stroke-width="4"/>`;
+    const coche = n ? `<g class="${ui.animar ? "entra" : ""}" style="animation-delay:${(i * .15).toFixed(2)}s"><g transform="translate(${cx - 17} 20)">
+        <rect x="-3" y="8" width="6" height="13" rx="2" fill="#0f161d"/><rect x="31" y="8" width="6" height="13" rx="2" fill="#0f161d"/><rect x="-3" y="41" width="6" height="13" rx="2" fill="#0f161d"/><rect x="31" y="41" width="6" height="13" rx="2" fill="#0f161d"/>
+        <path d="M6 0h22a6 6 0 0 1 6 6v50a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6V6a6 6 0 0 1 6-6z" fill="${i ? "#fff" : "#f2c11a"}"/><path d="M5 17q12-5 24 0l-2 9H7z" fill="#29333c"/><path d="M7 45h20l2 7q-12 4-24 0z" fill="#29333c"/></g></g>`
+      : `<rect x="${cx - 17}" y="20" width="34" height="62" rx="6" fill="none" stroke="#6c7883" stroke-width="2" stroke-dasharray="4 4"/>`;
+    s += `<g class="plaza" role="button" tabindex="0" data-plaza="${i}" aria-label="${nom}: ${n}"><rect class="marco" x="${x + 2}" y="2" width="${ancho - 4}" height="170" fill="transparent"/>${coche}
+      <text x="${cx}" y="124" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="34" fill="${n ? "#fff" : "#6c7883"}">${n}</text>
+      <text x="${cx}" y="158" text-anchor="middle" font-family="Barlow Condensed" font-weight="600" font-size="15" fill="${n ? "#c9d0d6" : "#8994a0"}">${nom}</text></g>`;
+  });
+  s += `<path d="M10 136H380" stroke="#f2c11a" stroke-width="4"/>`;
+  if (COBRO_BLOQUEADO) s += `<g transform="translate(${10 + 4.5 * ancho - 9} 92)"><rect y="7" width="18" height="13" rx="2" fill="#f2c11a"/><path d="M4 7V4a5 5 0 0 1 10 0v3" fill="none" stroke="#f2c11a" stroke-width="2.500"/></g>`;
+  return `<svg viewBox="0 0 ${W} 176" role="group" aria-label="El foso: talleres por etapa">${s}</svg>`;
+}
+function pintarInicio() {
+  const d = hoy(), dia = Math.floor((d - new Date(D.inicio + "T00:00")) / 864e5) + 1;
+  const mias = D.tareas.filter(t => t.quien === "tu"), P = pendientes();
+  $("v-inicio").innerHTML = `
+    <div class="cab"><div class="placa"><i>E</i><b>NEXUS</b></div><div class="fecha">${DIAS[d.getDay()].replace(/^./, c => c.toUpperCase())} ${d.getDate()} ${MESES[d.getMonth()]}<small>Día ${dia} del nuevo Nexus</small></div></div>
+    <div class="objetivo"><span>Objetivo</span><h1>${esc(D.objetivo)}</h1></div>
+    <div class="foso">${foso()}</div>
+    <div class="pad">
+      <a class="b grande amarillo" href="app/" style="display:grid;place-items:center;text-decoration:none;margin:18px 0 4px">Abrir la app Mira su coche</a>
+      <div class="fila"><span>Claude ha hecho ${D.parte.length} ${D.parte.length === 1 ? "cosa" : "cosas"}</span><button class="enlace" data-accion="parte">Revisar</button></div>
+      <h2>Tu trabajo hoy</h2>
+      ${mias.length ? mias.map(t => `<button class="orden${t.hecha ? " hecha" : ""}" data-tarea="${t.id}" aria-pressed="${t.hecha}"><span><b>${esc(t.texto)}</b><small>${t.min} min. ${esc(t.sub)}</small></span><i class="check"></i></button>`).join("") : `<p class="vacio">Nada pendiente. Puedes encargarle algo a Claude.</p>`}
+      <h2>Decides tú</h2>
+      ${P.length ? P.map(x => `<div class="decision"><span>${esc(x.pregunta)}<small>Claude recomienda: ${esc(x.opciones[x.recomendada])}</small></span><button class="b" data-decidir="${x.id}">Decidir</button></div>`).join("") : `<p class="vacio">No hay decisiones pendientes.</p>`}
+      <div class="abajo"></div>
+    </div>`;
+  ui.animar = false;
+}
+
+// ——— Ruta ———
+let mapa, capaPines;
+const pinSvg = (n, color) => `<svg width="32" height="40" viewBox="0 0 32 40"><path d="M16 39C5 26 1 21 1 15a15 15 0 0 1 30 0c0 6-4 11-15 24z" fill="${color}" stroke="#fff" stroke-width="2"/>${n ? `<text x="16" y="20" text-anchor="middle" font-family="Barlow" font-weight="600" font-size="15" fill="#fff">${n}</text>` : ""}</svg>`;
+function pintarRuta() {
+  const R = ruta();
+  $("ruta-lista").innerHTML = `<h2>Tu ruta de visitas</h2>
+    ${R.length ? R.map((t, i) => `<div class="tramo"><b class="num">${i + 1}</b><span>${esc(t.nombre)}<small>${esc(t.zona)}</small></span><span class="flechas"><button data-subir="${t.id}" aria-label="Subir"${i ? "" : " disabled"}>↑</button> <button data-bajar="${t.id}" aria-label="Bajar"${i < R.length - 1 ? "" : " disabled"}>↓</button></span></div>`).join("")
+      + `<a class="b grande amarillo" style="display:grid;place-items:center;text-decoration:none;margin-top:16px" target="_blank" rel="noopener" href="${googleMaps(R)}">Abrir la ruta en Google Maps</a>`
+      : `<p class="vacio">Todavía no has elegido talleres. Elígelos en Talleres.</p>`}<div class="abajo"></div>`;
+  if (!window.maplibregl || ui.vista !== "ruta") return;
+  // Mapa gratis de OpenFreeMap (sin registro ni límites). Los datos del mapa son de OpenStreetMap.
+  if (!mapa) {
+    mapa = new maplibregl.Map({ container: "mapa", style: "https://tiles.openfreemap.org/styles/positron", center: [-15.425, 28.11], zoom: 12.5, attributionControl: { compact: true } });
+    mapa.on("load", () => { mapa.addSource("ruta", { type: "geojson", data: lineaRuta() }); mapa.addLayer({ id: "ruta", type: "line", source: "ruta", paint: { "line-color": "#2350a6", "line-width": 4, "line-dasharray": [2, 1.5] } }); });
+  }
+  (capaPines || []).forEach(m => m.remove()); capaPines = [];
+  const marca = (t, el) => { el.title = t.nombre; capaPines.push(new maplibregl.Marker({ element: el, anchor: el.className === "pin" ? "bottom" : "center" }).setLngLat([t.lon, t.lat]).addTo(mapa)); };
+  D.talleres.filter(t => t.etapa !== 1 && t.lat != null).forEach(t => { const el = document.createElement("div"); el.className = "punto"; marca(t, el); });
+  const RC = R.filter(t => t.lat != null);
+  R.forEach((t, i) => { if (t.lat == null) return; const el = document.createElement("div"); el.className = "pin"; el.innerHTML = pinSvg(i + 1, "#2350a6"); marca(t, el); });
+  if (mapa.getSource("ruta")) mapa.getSource("ruta").setData(lineaRuta());
+  setTimeout(() => { mapa.resize(); if (RC.length > 1) mapa.fitBounds(RC.reduce((b, t) => b.extend([t.lon, t.lat]), new maplibregl.LngLatBounds([RC[0].lon, RC[0].lat], [RC[0].lon, RC[0].lat])), { padding: 60, maxZoom: 15 }); else if (RC.length) mapa.jumpTo({ center: [RC[0].lon, RC[0].lat], zoom: 15 }); }, 0);
+}
+const lineaRuta = () => ({ type: "Feature", geometry: { type: "LineString", coordinates: ruta().filter(t => t.lat != null).map(t => [t.lon, t.lat]) } });
+const sitio = t => t.lat != null ? t.lat + "," + t.lon : encodeURIComponent(t.direccion || t.nombre + ", Las Palmas de Gran Canaria");
+const googleMaps = R => "https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=" + sitio(R[R.length - 1])
+  + (R.length > 1 ? "&waypoints=" + R.slice(0, -1).map(sitio).join("|") : "");
+
+// ——— Talleres ———
+function pintarTalleres() {
+  const L2 = D.talleres.filter(t => t.etapa === ui.filtro);
+  $("v-talleres").innerHTML = `<div class="pad"><h2>Talleres</h2><div class="pestanas">${ETAPAS.map((n, i) => `<button data-filtro="${i}" aria-pressed="${i === ui.filtro}">${n.replace("Encontrados", "Sin elegir")} (${D.talleres.filter(t => t.etapa === i).length})</button>`).join("")}</div>
+    ${L2.length ? L2.map(t => `<button class="taller" data-taller="${t.id}"><span><b>${esc(t.nombre)}</b><small>${esc(t.zona)}${t.nota ? ". " + esc(t.nota) : ""}</small></span><span class="etq">${ETAPA_UNO[t.etapa]}</span></button>`).join("") : `<p class="vacio">Ninguno en esta etapa.</p>`}<div class="abajo"></div></div>`;
+}
+
+// ——— Decisiones ———
+function pintarDecisiones() {
+  const P = pendientes(), H = D.decisiones.filter(d => d.respuesta !== null);
+  $("v-decisiones").innerHTML = `<div class="pad"><h2>Decides tú</h2>${P.length ? P.map(x => `<div class="decision"><span>${esc(x.pregunta)}<small>Claude recomienda: ${esc(x.opciones[x.recomendada])}</small></span><button class="b" data-decidir="${x.id}">Decidir</button></div>`).join("") : `<p class="vacio">No hay decisiones pendientes.</p>`}
+    <h2>Ya decidido</h2>${H.length ? H.map(x => `<div class="decision"><span>${esc(x.pregunta)}<small>${esc(x.opciones[x.respuesta])}</small></span><button class="b borde" data-decidir="${x.id}">Cambiar</button></div>`).join("") : `<p class="vacio">Todavía nada.</p>`}<div class="abajo"></div></div>`;
+}
+
+// ——— Hojas que suben desde abajo ———
+function hoja() {
+  const h = ui.hoja; if (!h) return "";
+  let c = "";
+  if (h.tipo === "decidir") {
+    const x = D.decisiones.find(d => d.id === h.id);
+    c = `<h3>${esc(x.pregunta)}</h3><p>${esc(x.porque)}</p>${x.opciones.map((o, i) => `<button class="opcion" data-opcion="${i}" aria-pressed="${h.eleccion === i}">${esc(o)}${i === x.recomendada ? "<small>La que recomienda Claude</small>" : ""}</button>`).join("")}
+      <div class="botones"><button class="b borde grande" data-accion="cerrar">Ahora no</button><button class="b grande" data-accion="confirmar-decision"${h.eleccion === undefined ? " disabled" : ""}>Decidir</button></div>`;
+  }
+  if (h.tipo === "taller") {
+    const t = taller(h.id), botones = [];
+    if (t.etapa === 0) botones.push(`<button class="b grande amarillo" data-mover="1">Elegir para visitar</button>`);
+    if (t.etapa === 1) botones.push(`<button class="b grande amarillo" data-accion="apuntar-visita">Apuntar la visita</button>`, `<button class="b grande borde" data-mover="0">Quitar de la ruta</button>`);
+    if (t.etapa === 2) botones.push(`<button class="b grande amarillo" data-mover="3">Empieza a probar la app</button>`);
+    if (t.etapa === 3) botones.push(COBRO_BLOQUEADO ? `<p class="aviso">Cobrar está bloqueado hasta resolver lo legal.</p>` : `<button class="b grande amarillo" data-mover="4">Ya paga</button>`);
+    c = `<h3>${esc(t.nombre)}</h3><p>${esc(t.zona)}. ${ETAPA_UNO[t.etapa]}.</p>${t.direccion ? `<p>${esc(t.direccion)}</p>` : ""}${t.horario ? `<p style="color:var(--gris)">${esc(t.horario)}</p>` : ""}${t.telefono ? `<p><a href="tel:${esc(t.telefono.replace(/[^0-9+]/g, ""))}">${esc(t.telefono)}</a></p>` : ""}${t.nota ? `<p style="margin-top:8px"><b>Lo que te dijeron:</b> ${esc(t.nota)}</p>` : ""}
+      ${h.visita ? `<textarea id="nota" maxlength="1000" placeholder="¿Qué te dijeron? Sus palabras, tal cual."></textarea><div class="botones"><button class="b borde grande" data-accion="cerrar">Cancelar</button><button class="b grande" data-accion="guardar-visita">Guardar</button></div>`
+        : `<div style="display:grid;gap:10px;margin-top:14px">${botones.join("")}<button class="b borde grande" data-accion="cerrar">Cerrar</button></div>`}`;
+  }
+  if (h.tipo === "encargar") {
+    c = `<h3>Encargar a Claude</h3><p>Lo leerá la próxima vez que abras Claude en el portátil.</p><textarea id="encargo" maxlength="1000" placeholder="Por ejemplo: busca 5 talleres más en Schamann"></textarea>
+      <div class="botones"><button class="b borde grande" data-accion="cerrar">Cancelar</button><button class="b grande amarillo" data-accion="guardar-encargo">Encargar</button></div>
+      ${D.encargos.length ? `<h2>Tus encargos</h2>${D.encargos.slice().reverse().map(e => `<div class="fila"><span>${esc(e.texto)}${e.respuesta ? `<small style="display:block;color:var(--gris)">Claude: ${esc(e.respuesta)}</small>` : ""}</span><b class="etq">${e.hecho ? "Hecho" : "Pendiente"}</b></div>`).join("")}` : ""}`;
+  }
+  if (h.tipo === "parte") c = `<h3>Lo que ha hecho Claude</h3>${D.parte.map(p => `<div class="fila"><span>${esc(p.texto)}</span><small class="etq">${p.dia.slice(8)}/${p.dia.slice(5, 7)}</small></div>`).join("")}<div class="botones"><button class="b grande" data-accion="cerrar">Cerrar</button></div>`;
+  return `<div class="fondo" data-accion="cerrar-fondo"><div class="hoja" role="dialog" aria-modal="true"><div class="asa"></div>${c}</div></div>`;
+}
+function pintarCapa() { $("capa").innerHTML = hoja() + (ui.toast ? `<div class="toast" role="status"><span>${esc(ui.toast)}</span>${ui.deshacer ? `<button data-accion="deshacer">Deshacer</button>` : ""}</div>` : ""); }
+function pintar() {
+  const fuera = !DEMO && (!clave || !D);
+  $("v-entrar").hidden = !fuera; $("nav").hidden = fuera;
+  ["inicio", "ruta", "talleres", "decisiones"].forEach(v => $("v-" + v).hidden = fuera || v !== ui.vista);
+  if (fuera) { $("capa").innerHTML = ""; return; }
+  document.querySelectorAll("nav [data-ir]").forEach(b => b.dataset.ir === ui.vista ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  pintarInicio(); pintarRuta(); pintarTalleres(); pintarDecisiones(); pintarCapa();
+}
+
+const ACC = {
+  encargar: () => { ui.hoja = { tipo: "encargar" }; pintarCapa(); setTimeout(() => $("encargo")?.focus(), 50); },
+  parte: () => { ui.hoja = { tipo: "parte" }; pintarCapa(); },
+  cerrar: () => { ui.hoja = null; pintarCapa(); },
+  deshacer,
+  "confirmar-decision": () => { const h = ui.hoja, viejo = D.decisiones.find(d => d.id === h.id).respuesta; ui.hoja = null;
+    hacer("Decisión guardada", () => { D.decisiones.find(d => d.id === h.id).respuesta = h.eleccion; }, () => [poner("Decisiones", h.id, { respuesta: h.eleccion })], () => [poner("Decisiones", h.id, { respuesta: viejo ?? "" })]); },
+  "apuntar-visita": () => { ui.hoja.visita = true; pintarCapa(); setTimeout(() => $("nota")?.focus(), 50); },
+  "guardar-visita": () => { const nota = $("nota").value.trim(), id = ui.hoja.id, t0 = taller(id), viejo = { etapa: t0.etapa, orden: t0.orden, nota: t0.nota || "" }; ui.hoja = null;
+    hacer("Visita apuntada", () => { const t = taller(id); t.etapa = 2; t.orden = 0; t.nota = nota; }, () => [poner("Talleres", id, { etapa: 2, orden: 0, nota })], () => [poner("Talleres", id, viejo)]); },
+  "guardar-encargo": () => { const t = $("encargo").value.trim(); if (!t) return $("encargo").focus(); ui.hoja = null;
+    hacer("Encargo guardado para Claude", () => D.encargos.push({ id: "nuevo", texto: t, dia: hoy().toISOString().slice(0, 10), hecho: false }), () => [{ accion: "nuevo", tabla: "Encargos", campos: { texto: t } }], r => r.ids[0] ? [{ accion: "quitar", tabla: "Encargos", id: r.ids[0] }] : []); },
+};
+document.addEventListener("click", e => {
+  if (e.target.dataset?.accion === "cerrar-fondo") return ACC.cerrar();
+  const plaza = e.target.closest("[data-plaza]"); if (plaza) { ui.filtro = Number(plaza.dataset.plaza); ui.vista = "talleres"; return pintar(); }
+  const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset;
+  if (d.ir) { ui.vista = d.ir; pintar(); $("v-" + d.ir).scrollTop = 0; return; }
+  if (d.tarea) { const nueva = !D.tareas.find(x => x.id === d.tarea).hecha;
+    return hacer(nueva ? "Tarea hecha" : "Tarea pendiente otra vez", () => { D.tareas.find(x => x.id === d.tarea).hecha = nueva; }, () => [poner("Tareas", d.tarea, { hecha: nueva ? "sí" : "" })], () => [poner("Tareas", d.tarea, { hecha: nueva ? "" : "sí" })]); }
+  if (d.decidir) { const x = D.decisiones.find(y => y.id === d.decidir); ui.hoja = { tipo: "decidir", id: d.decidir, eleccion: x.respuesta ?? undefined }; return pintarCapa(); }
+  if (d.opcion) { ui.hoja.eleccion = Number(d.opcion); return pintarCapa(); }
+  if (d.filtro) { ui.filtro = Number(d.filtro); return pintarTalleres(); }
+  if (d.taller) { ui.hoja = { tipo: "taller", id: d.taller }; return pintarCapa(); }
+  if (d.mover) { const id = ui.hoja.id, a = Number(d.mover), t0 = taller(id), viejo = { etapa: t0.etapa, orden: t0.orden }, orden = a === 1 ? Math.max(0, ...ruta().map(x => x.orden)) + 1 : 0; ui.hoja = null;
+    return hacer(a === 1 ? "Añadido a tu ruta" : a === 0 ? "Quitado de la ruta" : "Taller movido", () => { const t = taller(id); t.etapa = a; t.orden = orden; }, () => [poner("Talleres", id, { etapa: a, orden })], () => [poner("Talleres", id, viejo)]); }
+  if (d.subir || d.bajar) { const R = ruta(), i = R.findIndex(t => t.id === (d.subir || d.bajar)), j = d.subir ? i - 1 : i + 1, a = R[i], b = R[j], oa = a.orden, ob = b.orden === oa ? oa + (d.subir ? -1 : 1) : b.orden;
+    return hacer("Ruta cambiada", () => { taller(a.id).orden = ob; taller(b.id).orden = oa; }, () => [poner("Talleres", a.id, { orden: Math.max(0, ob) }), poner("Talleres", b.id, { orden: oa })], () => [poner("Talleres", a.id, { orden: oa }), poner("Talleres", b.id, { orden: ob })]); }
+  if (ACC[d.accion]) ACC[d.accion]();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && ui.hoja) ACC.cerrar();
+  const p = e.target.closest?.("[data-plaza]"); if (p && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); p.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
+});
+$("entrar").addEventListener("submit", async e => {
+  e.preventDefault(); const err = $("entrar-error");
+  if (ui.alta) {
+    const nueva = $("clave").value;
+    if (nueva.length < 10) return err.textContent = "La contraseña tiene que tener al menos 10 caracteres.";
+    if (nueva !== $("repetir").value) return err.textContent = "Las dos contraseñas no coinciden.";
+    err.textContent = "Creando…";
+    try { const r = await pedir(null, { alta: $("codigo").value, nueva }); if (!r.ok) throw new Error(r.error);
+      if (r.error === undefined) { clave = nueva; localStorage.setItem("nexus-foso-clave", clave); D = r.datos; guardar(); modoAlta(false); ["clave", "repetir", "codigo"].forEach(i => $(i).value = ""); err.textContent = ""; ui.animar = true; pintar(); avisar("Contraseña creada. Bienvenido a Nexus.", false); }
+    } catch (x) { err.textContent = "No se pudo: " + motivo(x.message) + "."; if (x.message === "ya-hay-clave") modoAlta(false); }
+    return;
+  }
+  clave = $("clave").value; err.textContent = "Entrando…";
+  if (await cargar()) { localStorage.setItem("nexus-foso-clave", clave); $("clave").value = ""; err.textContent = ""; }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !DEMO && clave) cargar(); }); // al volver a la app, datos al día
+pintar();
+if (!DEMO && clave) cargar();
+if (!DEMO && !clave) pedir(null, { estado: true }).then(r => modoAlta(r.ok && !r.hayClave)).catch(() => {});
+</script>
+</body>
+</html>

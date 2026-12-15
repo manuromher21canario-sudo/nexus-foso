@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mira su coche - Prototipo 3.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --tinta:#1a2430; --gris:#5b6673; --linea:#e0e4e8; --fondo:#dfe4e8; --azul:#1f4690; --si:#1b6a49; --no:#b0322b; --justo:#8a5a00; --claro:#f4f6f7; --escena:#22303f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--fondo); color:var(--tinta); font:400 15px/1.45 "Schibsted Grotesk", system-ui, sans-serif; }
+  button, input, select { font:inherit; color:inherit; }
+  button { cursor:pointer; } button:disabled { opacity:.4; cursor:default; }
+  :focus-visible { outline:3px solid #7f9be0; outline-offset:2px; }
+  p, h2, h3 { margin:0; }
+  .cab { max-width:1160px; margin:0 auto; padding:20px 16px 8px; display:flex; gap:16px; align-items:center; }
+  .cab h1 { margin:0; font-size:20px; letter-spacing:-.02em; } .cab p { color:var(--gris); font-size:14px; }
+  .acciones { margin-left:auto; display:flex; gap:8px; }
+  .acciones button { border:1px solid #bcc5cd; background:transparent; border-radius:8px; padding:8px 12px; font-weight:600; font-size:14px; }
+  .elegir { display:none; max-width:420px; margin:0 auto; padding:4px 16px; }
+  .elegir button { flex:1; border:0; border-bottom:3px solid transparent; background:none; padding:10px 4px; font-weight:600; color:var(--gris); }
+  .elegir button.activo { color:var(--tinta); border-color:var(--azul); }
+  .escena { max-width:1160px; margin:0 auto; padding:12px 16px 20px; display:flex; gap:28px; justify-content:center; }
+  .etiqueta { font-weight:600; text-align:center; margin-bottom:10px; }
+  .movil { width:352px; height:736px; border-radius:42px; background:#1a2430; padding:8px; }
+  .pantalla { height:100%; border-radius:34px; overflow:hidden; background:#fff; display:flex; flex-direction:column; position:relative; }
+  .nota-proto { max-width:640px; margin:0 auto; padding:0 16px 28px; color:var(--gris); font-size:13px; text-align:center; }
+  @media (max-width:1130px) { .elegir { display:flex; } .lado.oculto, .lado .etiqueta { display:none; } }
+  /* En un móvil de verdad se ve a pantalla completa, sin el marco */
+  @media (max-width:600px) { body { background:#fff; } .cab { padding:8px 16px 0; } .cab p { display:none; } .cab h1 { font-size:15px; } .acciones button { padding:5px 9px; font-size:13px; }
+    .escena { padding:0; } .lado { width:100%; } .movil { width:100%; height:calc(100dvh - 88px); padding:0; border-radius:0; background:none; } .pantalla { border-radius:0; border-top:1px solid var(--linea); } }
+
+  .barra { padding:20px 20px 14px; font-weight:700; font-size:20px; letter-spacing:-.02em; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .barra button { border:0; background:none; padding:6px 0; color:var(--azul); font-weight:600; font-size:15px; letter-spacing:0; flex-shrink:0; }
+  .contenido { flex:1; overflow-y:auto; padding:2px 20px 24px; display:flex; flex-direction:column; gap:16px; } .contenido > * { flex-shrink:0; }
+  .pie { padding:12px 20px 20px; border-top:1px solid var(--linea); display:flex; flex-direction:column; gap:8px; background:#fff; }
+  .btn { border:0; border-radius:10px; min-height:48px; padding:10px 14px; font-weight:600; background:var(--azul); color:#fff; width:100%; }
+  .btn.si { background:var(--si); } .btn.linea { background:#fff; color:var(--tinta); border:1px solid #c3cbd3; } .btn.texto { background:none; color:var(--azul); min-height:40px; padding:6px; }
+  .fila { display:flex; gap:10px; } .fila > * { flex:1; min-width:0; }
+  .suave { color:var(--gris); font-size:14px; }
+  .grande { font-size:23px; line-height:1.2; font-weight:700; letter-spacing:-.02em; }
+  .c-mal { color:var(--no); } .c-justo { color:var(--justo); } .c-bien { color:var(--si); } .c-az { color:var(--azul); }
+  .matricula { display:inline-flex; border:1.5px solid #2a3440; border-radius:4px; overflow:hidden; font-weight:700; font-size:14px; line-height:1; letter-spacing:.04em; background:#fff; color:#1a2430; vertical-align:middle; }
+  .matricula i { background:#2450a4; color:#fff; font-style:normal; font-size:9px; padding:9px 4px 3px; } .matricula span { padding:5px 7px; }
+  .lista { border-top:1px solid var(--linea); }
+  .linea-l { width:100%; text-align:left; border:0; border-bottom:1px solid var(--linea); background:none; padding:14px 0; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  .linea-l b { display:block; font-weight:600; margin-bottom:2px; } .linea-l .der { text-align:right; font-weight:600; font-size:14px; flex-shrink:0; }
+  .linea-l .suave { display:block; }
+  label { display:flex; flex-direction:column; gap:5px; font-size:14px; font-weight:500; }
+  input[type=text], select { width:100%; min-height:46px; padding:9px 11px; border:1px solid #c3cbd3; border-radius:8px; background:#fff; font-size:16px; }
+  label.medida { background:var(--claro); margin:0 -20px; padding:16px 20px; font-weight:600; } label.medida input { font-size:26px; font-weight:600; }
+  .subir { border:1px dashed #9aa6b2; border-radius:10px; padding:14px; align-items:center; color:var(--azul); font-weight:600; cursor:pointer; } .subir input { position:absolute; opacity:0; width:1px; height:1px; }
+  .fotoreal { width:100%; max-height:230px; object-fit:cover; border-radius:10px; display:block; }
+  .ojo { font-size:14px; color:var(--justo); } .ojo:empty { display:none; }
+
+  .chat { background:#e8e5df; } .chat > .barra { background:#fff; border-bottom:1px solid var(--linea); font-size:17px; } .chat > .contenido { padding-top:16px; gap:8px; }
+  .msg { background:#fff; border-radius:10px; padding:9px 11px; max-width:88%; align-self:flex-start; overflow-wrap:anywhere; } .msg.mio { align-self:flex-end; background:#d9eed6; }
+  .msg small { display:block; text-align:right; color:var(--gris); font-size:12px; }
+  .msg .enlace { display:block; width:100%; border:0; border-top:1px solid var(--linea); margin-top:8px; background:none; padding:10px 0 4px; color:var(--azul); font-weight:600; text-align:center; }
+
+  .pagina { position:absolute; inset:0; background:#fff; display:flex; flex-direction:column; }
+  .ancho { margin:0 -20px; background:var(--escena); color:#fff; } .ancho svg { display:block; width:100%; height:auto; }
+  .ancho text { font-family:"Schibsted Grotesk", system-ui, sans-serif; }
+  .subt { min-height:84px; padding:10px 20px 4px; font-size:16px; line-height:1.4; }
+  .pasos { display:flex; gap:6px; padding:0 20px; } .pasos button { flex:1; border:0; background:none; color:#b9c4cf; font-size:12px; font-weight:500; padding:8px 0; border-top:3px solid #4b5c6d; text-align:left; } .pasos .ya { border-color:#fff; } .pasos .activo { color:#fff; }
+  .mandos { display:flex; gap:8px; padding:10px 20px 18px; } .mandos button { border:1px solid #66788a; background:none; color:#fff; border-radius:10px; min-height:46px; font-weight:600; padding:8px 14px; } .mandos .play { flex:1; background:#fff; color:var(--tinta); border-color:#fff; }
+  .elige { display:flex; align-items:stretch; border-bottom:1px solid var(--linea); } .elige .linea-l { border:0; }
+  .elige label { justify-content:center; padding:0 14px 0 0; } .elige input { width:24px; height:24px; accent-color:var(--si); margin:0; }
+  .cuando { background:var(--claro); margin:0 -20px; padding:16px 20px; } .cuando b { display:block; font-size:20px; letter-spacing:-.02em; margin:2px 0; }
+  .total { display:flex; justify-content:space-between; font-weight:600; } .total b { font-size:20px; }
+  .marcha { list-style:none; margin:0; padding:0; } .marcha li { padding:0 0 16px 24px; position:relative; color:var(--gris); } .marcha li::before { content:""; position:absolute; left:0; top:5px; width:11px; height:11px; border-radius:50%; border:2px solid #a9b4bf; background:#fff; z-index:1; }
+  .marcha li:not(:last-child)::after { content:""; position:absolute; left:5px; top:10px; bottom:-8px; width:2px; background:var(--linea); left:6.5px; } .marcha li.ya { color:var(--tinta); font-weight:600; } .marcha li.ya::before { background:var(--si); border-color:var(--si); }
+  .tabla { border-top:1px solid var(--linea); padding-top:14px; } .tabla h3 { margin:0 0 8px; font-size:15px; }
+  .dato { display:flex; align-items:center; gap:10px; font-size:14px; padding:5px 0; } .dato > span:first-child { flex:1; }
+  .tira { width:110px; height:8px; background:#e2e7eb; } .tira i { display:block; height:100%; background:var(--azul); }
+
+  /* Simulación: todo arranca en pieza nueva y acaba en la medida real */
+  .g { transform-box:fill-box; } .oi { transform-origin:left; } .od { transform-origin:right; } .oc { transform-origin:center; } .oab { transform-origin:bottom; }
+  .crece { animation:crece 2.4s .6s cubic-bezier(.5,0,.2,1) backwards; } @keyframes crece { from { transform:scaleX(var(--k)); } }
+  .mueve { animation:mueve 2.4s .6s cubic-bezier(.5,0,.2,1) backwards; } @keyframes mueve { from { transform:translateX(var(--d)); } }
+  .tinte { animation:tinte 2.4s .6s backwards; } @keyframes tinte { from { fill:var(--c); } }
+  .gira { animation:gira 1.6s linear infinite; } @keyframes gira { to { transform:rotate(360deg); } }
+  .gira.lento { animation:lento 3.2s ease-in-out infinite; } @keyframes lento { 0%,60%,100% { transform:rotate(0); } 15% { transform:rotate(34deg); } 30% { transform:rotate(38deg); } }
+  .corre { animation:corre .5s linear infinite; } @keyframes corre { to { stroke-dashoffset:-16; } }
+  .sube { animation:sube 1s ease-in-out infinite alternate; } @keyframes sube { to { transform:translateY(46px); } }
+  .sale { animation:sale 1.2s 1.2s backwards; } @keyframes sale { from { opacity:0; } }
+  .camara { animation:camara 1.8s .5s cubic-bezier(.5,0,.2,1) backwards; } @keyframes camara { from { transform:none; } }
+  .quieto * { animation-play-state:paused; }
+  @media (prefers-reduced-motion:reduce) { .ancho * { animation:none !important; } }
+</style>
+</head>
+<body>
+<div class="cab"><div><h1>Mira su coche</h1><p>Prototipo 3.0. Empiece por el móvil del mecánico.</p></div>
+  <div class="acciones"><button id="deshacer" disabled>Deshacer</button><button id="reiniciar">Empezar de nuevo</button></div></div>
+<div class="elegir"><button data-ver="a">Mecánico</button><button data-ver="b">Cliente</button><button data-ver="c">Dueño</button></div>
+<div class="escena">
+  <div class="lado" id="lado-a"><div class="etiqueta">Mecánico</div><div class="movil"><div class="pantalla" id="app-a"></div></div></div>
+  <div class="lado" id="lado-b"><div class="etiqueta">Cliente</div><div class="movil"><div class="pantalla chat" id="app-b"></div></div></div>
+  <div class="lado" id="lado-c"><div class="etiqueta">Dueño del taller</div><div class="movil"><div class="pantalla" id="app-c"></div></div></div>
+</div>
+<p class="nota-proto">Datos de ejemplo. No se envía nada: lo que escriba y la foto se quedan en este navegador. La simulación es un esquema hecho con la medida del mecánico, no una grabación del coche.</p>
+
+<script>
+const CLAVE = "proto-mira-su-coche-3", TALLER = "Taller Ejemplo";
+const EJEMPLO = { matricula: "1234 KLM", modelo: "Seat Ibiza", nombre: "Carmen", telefono: "600 000 000" };
+const num = n => n.toLocaleString("es-ES", { maximumFractionDigits: 2, useGrouping: "always" });
+const euros = n => num(n) + " €";
+const decimal = t => /^\d+([.,]\d+)?$/.test(String(t).trim()) ? Number(String(t).trim().replace(",", ".")) : NaN;
+const entero = t => /^(\d+|\d{1,3}([. ]\d{3})+)$/.test(t.trim()) ? Number(t.replace(/\D/g, "")) : NaN;
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = id => document.getElementById(id);
+
+// ——— Cuándo estará: horario del taller, trabajo que hay delante, llegada de la pieza y duración ———
+const HORARIO = [[8, 13], [15, 18]];                                   // lunes a viernes
+const FESTIVOS = ["1-1", "6-1", "1-5", "15-8", "12-10", "1-11", "6-12", "8-12", "25-12"]; // el taller añadiría los suyos
+const COLA = [{ coche: "Ford Focus", matricula: "9012 FGH", de: "Ana", min: 90, est: "En marcha" }, { coche: "Opel Corsa", matricula: "3456 JKL", de: "Luis", min: 60, est: "En espera" }];
+const MARGEN = 30, PIEZAS = { 0: "Está en el taller", 1: "Llega en 1 día laborable", 2: "Llega en 2 días laborables", 5: "Llega en 5 días laborables" };
+const ahora = () => new Date(window.AHORA || Date.now());
+const abre = d => d.getDay() % 6 !== 0 && !FESTIVOS.includes(d.getDate() + "-" + (d.getMonth() + 1));
+const alas = (d, h) => { const x = new Date(d); x.setHours(h, 0, 0, 0); return x; };
+const otroDia = d => { const x = alas(d, 0); x.setDate(x.getDate() + 1); return x; };
+function sumar(desde, min) { // avanza solo por horas en las que el taller está abierto
+  let d = new Date(desde);
+  for (;;) {
+    if (abre(d)) for (const [a, b] of HORARIO) {
+      const ini = Math.max(d, alas(d, a)), fin = +alas(d, b);
+      if (ini >= fin) continue;
+      if (min * 6e4 <= fin - ini) return new Date(ini + min * 6e4);
+      min -= (fin - ini) / 6e4; d = new Date(fin);
+    }
+    d = otroDia(d);
+  }
+}
+function cuando(desde, min, diasPieza) {
+  let ini = sumar(desde, COLA.reduce((t, c) => t + c.min, 0));
+  if (diasPieza) { let p = new Date(desde); for (let i = 0; i < diasPieza;) { p = otroDia(p); if (abre(p)) i++; } ini = new Date(Math.max(ini, alas(p, 10))); }
+  const f = sumar(ini, min + MARGEN); return new Date(Math.ceil(f / 9e5) * 9e5);
+}
+const hora = f => new Date(f).toLocaleTimeString("es-ES", { hour: "numeric", minute: "2-digit" });
+function fecha(f) {
+  const d = new Date(f), hoy = ahora();
+  const dia = d.toDateString() === hoy.toDateString() ? "Hoy" : d.toDateString() === otroDia(hoy).toDateString() ? "Mañana" : d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase()).replace(",", "");
+  return `${dia} a las ${hora(d)}`;
+}
+const dura = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
+
+// ——— Averías. Lo que se dice, lo que se oye y lo que se dibuja sale de la medida real ———
+const P = {
+  frenos: { nombre: "Frenos", pieza: "Pastillas de freno", precio: 80, min: 60, pide: "¿Cuántos milímetros quedan?", ej: "Por ejemplo, 2,5", leer: decimal, de: 0, a: 14, u: "mm", uv: "milímetros",
+    nivel: m => m < 3 ? "mal" : m < 5 ? "justo" : "bien", corto: m => `Quedan ${num(m)} mm`,
+    donde: "Las pastillas de freno están dentro de las ruedas. Aprietan el disco para parar el coche.",
+    que: m => `Unas nuevas suelen tener unos 10 milímetros. Al mecánico le ha salido que a las suyas les quedan ${num(m)}.`,
+    mal: "Ya están por debajo de 3 milímetros. Si se gastan del todo, el metal roza el disco, lo daña y el coche frena peor.", justo: "Todavía frenan. Si se dejan hasta que se gasten del todo, el metal acabaría rozando el disco.", bien: "Les queda material suficiente. No hay que hacer nada ahora.",
+    arreglo: "El arreglo consiste en poner pastillas nuevas, con todo su grosor." },
+  aceite: { nombre: "Aceite", pieza: "Aceite y filtro", precio: 65, min: 45, pide: "¿Cuántos kilómetros lleva este aceite?", ej: "Por ejemplo, 16.000", leer: entero, de: 0, a: 100000, u: "km", uv: "kilómetros",
+    nivel: m => m >= 15000 ? "mal" : m >= 12000 ? "justo" : "bien", corto: m => `Lleva ${num(m)} km`,
+    donde: "El aceite está en el motor. Evita que las piezas de metal rocen entre sí.",
+    que: m => `El suyo lleva ${num(m)} kilómetros. Aquí usamos 15.000 como referencia, pero cada coche tiene la suya en el manual.`,
+    mal: "Con el uso, el aceite protege menos. Si no se cambia, las piezas rozan más y el motor se desgasta antes.", justo: "Se acerca el cambio. Si se deja pasar mucho, las piezas del motor rozarían más.", bien: "Por kilómetros, todavía no hace falta cambiarlo.",
+    arreglo: "El arreglo consiste en sacar el aceite viejo, cambiar el filtro y poner aceite limpio." },
+  bateria: { nombre: "Batería", pieza: "Batería", precio: 110, min: 30, pide: "¿Cuántos voltios da con el motor parado?", ej: "Por ejemplo, 11,8", leer: decimal, de: 8, a: 13.5, u: "V", uv: "voltios",
+    nivel: m => m < 12 ? "mal" : m < 12.4 ? "justo" : "bien", corto: m => `Da ${num(m)} V`,
+    donde: "En muchos coches, la batería está junto al motor. Da la fuerza para arrancar.",
+    que: m => `Cargada y con el motor parado, da unos 12,6 voltios. La suya da ${num(m)}.`,
+    mal: "Con tan poca carga, el motor de arranque puede no tener fuerza y el coche no arrancaría.", justo: "Está algo baja. Si sigue bajando, un día podría no arrancar. Pregunte al taller si basta con cargarla.", bien: "Tiene buena carga. No hay que hacer nada ahora.",
+    arreglo: "El arreglo consiste en poner una batería nueva y comprobar que el coche la carga bien." },
+};
+const ESTADO_P = { mal: "Conviene arreglarlo", justo: "Puede esperar un poco", bien: "Está bien" };
+const MOTIVOS = { caro: "Me parece caro", "mas-adelante": "Lo haré más adelante", otro: "Prefiero otro taller" };
+const HISTORIAL = [["Luis", "frenos", 80, 1, 4], ["Marta", "aceite", 65, 1, 2], ["Jorge", "bateria", 110, 0, 15, "caro"], ["Ana", "frenos", 80, 1, 6], ["Pedro", "aceite", 65, 1, 3], ["Rosa", "aceite", 65, 0, 20, "mas-adelante"], ["Luis", "bateria", 110, 1, 5], ["Elena", "frenos", 95, 1, 8], ["Marta", "aceite", 65, 1, 1], ["Iván", "frenos", 80, 0, 30, "mas-adelante"], ["Ana", "bateria", 110, 1, 4], ["Pedro", "aceite", 65, 1, 3]]
+  .map(([cliente, p, precio, si, min, motivo]) => ({ cliente, p, precio, si: !!si, min, motivo }));
+
+// ——— Dibujos ———
+const C = { acero: "#b7c2cc", oscuro: "#8795a3", linea: "#e8edf1", mal: "#e0685d", justo: "#e0a545", bien: "#63b48d", mat: "#c98a3d" };
+const svg = (d, t) => `<svg viewBox="0 0 360 226" role="img" aria-label="${esc(t)}"><rect width="360" height="226" fill="#22303f"/>${d}</svg>`;
+const txt = (x, y, t, o = "") => `<text x="${x}" y="${y}" font-size="12" font-weight="500" fill="#c6d0d9" text-anchor="middle" ${o}>${t}</text>`;
+const SITIO = { frenos: [262, 162], aceite: [285, 119], bateria: [247, 115] };
+const rueda = x => `<circle cx="${x}" cy="162" r="24" fill="#1a2430" stroke="#e8edf1" stroke-width="2.5"/><circle cx="${x}" cy="162" r="14" fill="none" stroke="#8795a3" stroke-width="2"/>${[0, 72, 144, 216, 288].map(a => `<path d="M${x} 162v-13" stroke="#8795a3" stroke-width="3" transform="rotate(${a} ${x} 162)"/>`).join("")}<circle cx="${x}" cy="162" r="3.5" fill="#e8edf1"/>`;
+const COCHE = `<path d="M20 186.500h320" stroke="#4b5c6d" stroke-width="2"/>
+  <path d="M40 162C35 150 34 126 42 116C50 106 64 98 76 84C84 73 93 68 107 67L178 66C197 67 210 74 224 87L246 105C282 108 310 114 321 127C328 137 328 151 325 162L290 162A28 28 0 0 0 234 162L123 162A28 28 0 0 0 67 162Z" fill="#34465a" stroke="#e8edf1" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M82 104L101 82C105 78 109 76 115 76L150 76L150 104ZM158 76L179 76C191 77 200 81 210 91L223 104L158 104Z" fill="#22303f" stroke="#b7c2cc" stroke-width="1.500"/>
+  <path d="M154 104V160M166 115h13M232 106V128M154 160" stroke="#8795a3" stroke-width="1.500" fill="none"/><path d="M308 122l14 6v7h-12z" fill="#e8edf1"/><path d="M39 122h9v15h-11z" fill="#e0685d"/>${rueda(95)}${rueda(262)}
+  <rect x="236" y="108" width="22" height="15" rx="1.500" fill="#22303f" stroke="#b7c2cc" stroke-width="1.500"/><path d="M241 108v-3M253 108v-3" stroke="#b7c2cc" stroke-width="2"/><rect x="266" y="106" width="38" height="26" rx="3" fill="#22303f" stroke="#b7c2cc" stroke-width="1.500"/><path d="M272 112h26M272 118h26M272 124h26" stroke="#8795a3" stroke-width="1.500"/>`;
+const punto = (k, n) => `<circle cx="${SITIO[k][0]}" cy="${SITIO[k][1]}" r="7" fill="${C[n]}" stroke="#fff" stroke-width="2"/>`;
+function dibDonde(k) {
+  const [x, y] = SITIO[k], z = 1.7, r = k === "frenos" ? 30 : k === "aceite" ? 25 : 15;
+  return svg(`<g class="camara" transform="translate(${180 - x * z} ${113 - y * z}) scale(${z})">${COCHE}<circle class="sale" cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="2.500"/></g>`, "Dónde está en el coche");
+}
+function escala(k, v, min, max, lim, malAbajo, marcas) {
+  const x = n => 40 + (Math.min(max, Math.max(min, n)) - min) / (max - min) * 280, l = x(lim), p = P[k];
+  return `<path d="M40 192H320" stroke="#5d7083" stroke-width="5"/><path d="M${malAbajo ? 40 : l} 192H${malAbajo ? l : 320}" stroke="${C.mal}" stroke-width="5"/>
+    ${marcas.map(n => txt(x(n), 213, num(n))).join("")}<path d="M${x(v)} 188l-6-9h12z" fill="#fff"/>
+    <text x="${Math.min(290, Math.max(70, x(v)))}" y="174" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">${num(v)} ${p.u}</text>`;
+}
+const CORTE = { // corte de cada pieza: desde una medida hasta otra
+  frenos(m, d) {
+    const w = Math.max(1, Math.min(10, m) * 6), wd = Math.max(1, Math.min(10, d) * 6), k = wd / w, dx = wd - w;
+    const lado = (s, o) => `<rect x="${s > 0 ? 192 : 108}" y="42" width="60" height="78" fill="none" stroke="#8795a3" stroke-dasharray="4 4"/><rect class="g ${o} crece" style="--k:${k}" x="${s > 0 ? 192 : 168 - w}" y="42" width="${w}" height="78" fill="${C.mat}"/>
+      <g class="mueve" style="--d:${s * dx}px"><rect x="${s > 0 ? 192 + w : 158 - w}" y="36" width="10" height="90" fill="${C.linea}"/><rect x="${s > 0 ? 202 + w : 130 - w}" y="64" width="28" height="34" fill="${C.oscuro}"/></g>`;
+    return `<path d="M72 130V30a14 14 0 0 1 14-14h188a14 14 0 0 1 14 14v100" fill="none" stroke="#5d7083" stroke-width="10"/><rect x="168" y="28" width="24" height="122" fill="${C.acero}"/><path class="corre" d="M180 28v122" stroke="#6f7e8d" stroke-width="8" stroke-dasharray="9 7"/>${lado(-1, "od")}${lado(1, "oi")}` + escala("frenos", m, 0, 10, 3, true, [0, 3, 10]);
+  },
+  aceite(m, d) {
+    const col = v => { const p = Math.min(1, v / 15000), z = (a, b) => Math.round(a + (b - a) * p); return `rgb(${z(226, 62)},${z(170, 44)},${z(52, 30)})`; };
+    return `<path class="tinte" style="--c:${col(d)}" d="M128 62h104v62a16 16 0 0 1-16 16h-72a16 16 0 0 1-16-16z" fill="${col(m)}"/><path d="M124 24v100a20 20 0 0 0 20 20h72a20 20 0 0 0 20-20V24M112 24h136" fill="none" stroke="${C.linea}" stroke-width="4" stroke-linecap="round"/><path d="M236 50h-14M236 74h-10M236 98h-14M236 122h-10" stroke="${C.linea}" stroke-width="2"/>` + escala("aceite", m, 0, 30000, 15000, false, [0, 15000, 30000]);
+  },
+  bateria(m, d) {
+    const p = v => Math.max(.04, Math.min(1, (v - 11) / 1.6)), n = P.bateria.nivel(m);
+    return `<rect x="108" y="18" width="26" height="14" fill="${C.oscuro}"/><rect x="226" y="18" width="26" height="14" fill="${C.oscuro}"/><rect x="82" y="32" width="196" height="112" rx="5" fill="#1a2430" stroke="${C.linea}" stroke-width="4"/>
+      <rect class="g oi crece" style="--k:${p(d) / p(m)}" x="90" y="40" width="${180 * p(m)}" height="96" fill="${C[n]}"/><path d="M121 10v-6M116 7h10M234 7h10" stroke="${C.linea}" stroke-width="2"/>` + escala("bateria", m, 11, 13, 12, true, [11, 12, 12.6]);
+  },
+};
+const NUEVA = { frenos: 10, aceite: 0, bateria: 12.6 };
+const PASA = {
+  frenos: () => `<g class="g oc gira"><circle cx="165" cy="113" r="88" fill="${C.acero}"/><circle cx="165" cy="113" r="36" fill="${C.oscuro}"/>${[0, 72, 144, 216, 288].map(a => `<circle cx="165" cy="91" r="5" fill="#22303f" transform="rotate(${a} 165 113)"/>`).join("")}<circle cx="165" cy="113" r="9" fill="#22303f"/>
+      <g class="sale" fill="none" stroke="${C.mal}" stroke-width="2.500"><path d="M165 47a66 66 0 0 1 64 50M110 150a66 66 0 0 1-10-42M165 57a56 56 0 0 1 48 28M165 187a74 74 0 0 1-58-28M213 141a56 56 0 0 1-34 26"/></g></g>
+      <path d="M214 46a84 84 0 0 1 0 134l26 22a118 118 0 0 0 0-178z" fill="#5d7083" stroke="${C.linea}" stroke-width="2"/>`,
+  aceite: () => `<path d="M122 14V206M238 14V206" stroke="${C.oscuro}" stroke-width="16"/><path d="M132 14V206M228 14V206" stroke="#3e2c1e" stroke-width="4"/><g class="sube"><path d="M136 42h88v54h-88z" fill="${C.acero}"/><path d="M136 54h88M136 64h88" stroke="#5d7083" stroke-width="3"/><circle cx="180" cy="80" r="8" fill="#5d7083"/><path d="M174 84h12l5 76h-22z" fill="${C.linea}"/></g>
+      <path class="sale" d="M133 50v22M133 84v40M227 60v34M227 108v28" stroke="${C.mal}" stroke-width="4"/>`,
+  bateria: () => `<rect x="36" y="78" width="104" height="72" rx="4" fill="#1a2430" stroke="${C.linea}" stroke-width="4"/><rect x="43" y="85" width="12" height="58" fill="${C.mal}"/><rect x="50" y="66" width="16" height="12" fill="${C.oscuro}"/><rect x="110" y="66" width="16" height="12" fill="${C.oscuro}"/>
+      <path d="M118 66V40H258V62" fill="none" stroke="${C.mal}" stroke-width="4"/><path d="M58 66V24H292V80" fill="none" stroke="${C.oscuro}" stroke-width="4"/>
+      <g class="g oc gira lento"><circle cx="258" cy="122" r="46" fill="${C.acero}"/>${[...Array(12)].map((_, i) => `<rect x="252" y="68" width="12" height="14" fill="${C.acero}" transform="rotate(${i * 30} 258 122)"/>`).join("")}<circle cx="258" cy="122" r="17" fill="#22303f"/><path d="M258 105V88" stroke="#22303f" stroke-width="5"/></g>` + txt(88, 176, "Batería") + txt(258, 202, "Motor de arranque"),
+};
+function escenas(k, m) {
+  const p = P[k], n = p.nivel(m);
+  const e = [["Dónde está", p.donde, () => dibDonde(k)], ["Qué le pasa", p.que(m) + (n === "bien" ? " " + p.bien : ""), () => svg(CORTE[k](m, NUEVA[k]), `${p.pieza}: ${num(m)} ${p.uv}`)]];
+  if (n !== "bien") e.push(["Si lo deja", p[n], () => svg(PASA[k](), p[n])], ["El arreglo", p.arreglo, () => svg(CORTE[k](NUEVA[k], m), p.arreglo)]);
+  return e;
+}
+
+// ——— Estado ———
+// lista → coche → revision ⇄ punto → whatsapp → enviado → aceptado/rechazado → empezado → listo
+const inicial = () => ({ estado: "lista", matricula: "", modelo: "", nombre: "", telefono: "", rev: {}, punto: null, foto: null, visto: false, duda: null, elegidos: [], motivo: null, fin: null, retraso: 0, t: {} });
+let S = inicial(), pila = [], antes = null;
+const ui = { ver: "a", pagina: null, ficha: false, esc: 0, suena: false, voz: true, turno: 0 };
+try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.estado) S = { ...inicial(), ...g }; } catch (e) {}
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) {} };
+function hacer(cambio) { pila.push(JSON.stringify(S)); cambio(); guardar(); pintar(); }
+const movil = () => window.innerWidth <= 1130;
+const med = k => P[k].leer(S.rev[k].medida), niv = k => P[k].nivel(med(k)), pre = k => decimal(S.rev[k].precio);
+const medOk = k => med(k) >= P[k].de && med(k) <= P[k].a;
+const puntoOk = k => medOk(k) && (niv(k) === "bien" || pre(k) > 0);
+const revisados = () => Object.keys(P).filter(k => S.rev[k]);
+const arreglables = () => revisados().filter(k => niv(k) !== "bien");
+const revOk = () => revisados().length > 0 && revisados().every(puntoOk);
+const cocheOk = () => S.matricula.trim() && S.modelo.trim() && S.nombre.trim() && S.telefono.replace(/\D/g, "").length >= 9;
+const contestado = () => ["aceptado", "rechazado", "empezado", "listo"].includes(S.estado);
+const enMarcha = () => ["aceptado", "empezado", "listo"].includes(S.estado);
+const enviado = () => S.estado === "enviado" || contestado();
+const total = ks => ks.reduce((t, k) => t + pre(k), 0);
+const entrega = ks => cuando(ahora(), ks.reduce((t, k) => t + Number(S.rev[k].min), 0), Math.max(0, ...ks.map(k => Number(S.rev[k].pieza))));
+const nombres = ks => ks.map(k => P[k].nombre.toLowerCase()).join(ks.length === 2 ? " y " : ", ").replace(/, ([^,]*)$/, " y $1");
+const placa = m => `<span class="matricula"><i>E</i><span>${esc(m)}</span></span>`;
+const titular = () => { const r = revisados(), a = r.filter(k => niv(k) === "mal").length, j = r.filter(k => niv(k) === "justo").length;
+  if (!a && !j) return "Todo lo revisado está bien";
+  return [a && `${a} ${a > 1 ? "cosas" : "cosa"} que conviene arreglar`, j && `${j} que puede${j > 1 ? "n" : ""} esperar`].filter(Boolean).join(" y "); };
+
+// ——— Mecánico ———
+const barra = (t, atras) => `<div class="barra"><span>${t}</span>${atras ? `<button data-accion="${atras}">Atrás</button>` : ""}</div>`;
+const campo = (id, texto, v, ej, modo) => `<label>${texto}<input type="text" data-campo="${id}" value="${esc(v)}" placeholder="${ej || ""}"${modo ? ` inputmode="${modo}"` : ""} autocomplete="off"></label>`;
+const opciones = (id, texto, v, pares) => `<label>${texto}<select data-campo="${id}">${pares.map(([a, b]) => `<option value="${a}"${String(a) === String(v) ? " selected" : ""}>${b}</option>`).join("")}</select></label>`;
+const mensaje = () => `Hola, ${S.nombre}. Ya revisamos su ${S.modelo}. Aquí puede ver cómo está, cuánto cuesta y cuándo estaría listo.`;
+function situacion() {
+  if (S.estado === "enviado") return S.duda === "pendiente" ? ["Tiene una duda", "c-mal"] : [S.visto ? "Visto" : "Enviado", "c-az"];
+  return { aceptado: ["Aceptado", "c-bien"], rechazado: ["Dijo que no", "c-mal"], empezado: ["En marcha", "c-az"], listo: ["Listo", "c-bien"] }[S.estado];
+}
+const fila = (c, m, de, est, col, acc) => `<${acc ? `button data-accion="${acc}"` : "div"} class="linea-l"><span><b>${esc(c)}</b>${placa(m)} <span class="suave" style="display:inline">${esc(de)}</span></span><span class="der ${col}">${est}</span></${acc ? "button" : "div"}>`;
+function pintarA() {
+  const n = esc(S.nombre); let h;
+  if (S.estado === "lista" || (enviado() && !ui.ficha)) {
+    const s = enviado() && situacion();
+    h = barra("Coches de hoy") + `<div class="contenido"><div class="lista">${s ? fila(S.modelo, S.matricula, S.nombre, s[0], s[1], "ficha") : ""}${COLA.map(c => fila(c.coche, c.matricula, c.de, c.est, "c-az")).join("")}${fila("Renault Clio", "5678 BCD", "Pedro", "Listo", "c-bien")}</div></div>${s ? "" : `<div class="pie"><button class="btn" data-accion="nuevo">Revisar un coche</button></div>`}`;
+  } else if (S.estado === "coche") {
+    h = barra("¿Qué coche es?", "volver") + `<div class="contenido">${campo("matricula", "Matrícula", S.matricula, "0000 XXX")}${campo("modelo", "Coche", S.modelo, "Marca y modelo")}${campo("nombre", "Nombre del cliente", S.nombre)}${campo("telefono", "Teléfono", S.telefono, "", "tel")}<button class="btn texto" data-accion="ejemplo">Rellenar con un ejemplo</button></div><div class="pie"><button class="btn" id="seguir" data-accion="a-revision">Seguir</button></div>`;
+  } else if (S.estado === "revision") {
+    const falta = arreglablesSeguros();
+    h = barra("Revisión", "volver") + `<div class="contenido"><div>${placa(S.matricula)} <span class="suave">${esc(S.modelo)}</span></div><div class="lista">${Object.entries(P).map(([k, p]) => { const r = S.rev[k], o = r && puntoOk(k);
+      return `<button class="linea-l" data-punto="${k}"><span><b>${p.pieza}</b><span class="suave">${!r ? "Sin revisar" : !o ? "Faltan datos" : p.corto(med(k)) + (niv(k) === "bien" ? "" : `, ${euros(pre(k))}`)}</span></span><span class="der ${!r ? "c-az" : o ? "c-" + niv(k) : "c-mal"}">${!r ? "Medir" : o ? ESTADO_P[niv(k)] : "Completar"}</span></button>`; }).join("")}</div>
+      ${S.foto ? `<img class="fotoreal" src="${esc(S.foto)}" alt="Foto del coche"><button class="btn texto" data-accion="quitar-foto">Quitar la foto</button>` : `<label class="subir">Añadir una foto real de la pieza<input type="file" accept="image/*" capture="environment" id="foto"></label>`}<p class="ojo" id="ojo-foto"></p>
+      ${falta.length ? `<div class="cuando"><span class="suave">Si acepta todo ahora, estaría listo</span><b>${fecha(entrega(falta))}</b><span class="suave">${cuenta(falta)}</span></div>` : ""}</div>
+      <div class="pie"><button class="btn" data-accion="a-whatsapp"${revOk() ? "" : " disabled"}>Preparar el WhatsApp</button></div>`;
+  } else if (S.estado === "punto") {
+    const k = S.punto, p = P[k], r = S.rev[k];
+    h = barra(p.pieza, "volver") + `<div class="contenido"><label class="medida">${p.pide}<input type="text" data-campo="medida" inputmode="decimal" value="${esc(r.medida)}" placeholder="${p.ej}" autocomplete="off"></label><p class="ojo" id="ojo"></p>
+      ${campo("precio", "Precio con impuestos (€)", r.precio, "", "decimal")}${opciones("min", "¿Cuánto se tarda?", r.min, [30, 45, 60, 90, 120, 180, 240, 480].map(x => [x, dura(x)]))}${opciones("pieza", "¿Y la pieza?", r.pieza, Object.entries(PIEZAS))}</div>
+      <div class="pie"><button class="btn" id="seguir" data-accion="guardar-punto">Guardar</button><button class="btn texto" data-accion="quitar-punto">Dejar sin revisar</button></div>`;
+  } else if (S.estado === "whatsapp") {
+    h = barra(`WhatsApp para ${n}`, "volver") + `<div class="contenido"><p class="suave">El mensaje ya está escrito. Solo falta enviarlo.</p><div class="msg mio" style="max-width:100%">${esc(mensaje())}<br><span class="c-az">enlace-de-ejemplo/x7k2p9</span></div></div><div class="pie"><button class="btn si" data-accion="enviar">Enviar</button></div>`;
+  } else {
+    const nada = !arreglables().length, duda = S.estado === "enviado" && S.duda === "pendiente";
+    const tit = duda ? `${n} tiene una duda` : nada ? "No hay nada que arreglar" : { enviado: S.visto ? `${n} lo está mirando` : `Enviado. ${n} todavía no lo abrió`, aceptado: `${n} dijo que sí`, rechazado: `${n} dijo que no`, empezado: "Trabajo en marcha", listo: `${n} ya sabe que está listo` }[S.estado];
+    const bot = duda ? `<button class="btn" data-accion="contestar">Contestar por WhatsApp</button>` : S.estado === "aceptado" ? `<button class="btn" data-accion="empezar">Empezar el trabajo</button>` : S.estado === "empezado" ? `<button class="btn" data-accion="listo">Coche listo: avisar</button>` : "";
+    h = barra(esc(S.modelo), "a-lista") + `<div class="contenido"><p class="grande">${tit}</p>${S.motivo ? `<p>Motivo: ${MOTIVOS[S.motivo].toLowerCase()}.</p>` : ""}
+      ${enMarcha() ? `<div class="cuando"><span class="suave">Prometido para</span><b>${fecha(S.fin)}</b><span class="suave">Aceptado a las ${hora(S.t.resp)}. Queda guardado.</span></div><div class="lista">${S.elegidos.map(k => `<div class="linea-l"><b>${P[k].pieza}</b><span class="der">${euros(pre(k))}</span></div>`).join("")}</div><div class="total"><span>Total</span><b>${euros(total(S.elegidos))}</b></div>` : ""}
+      <p class="suave">Teléfono: ${esc(S.telefono)}</p></div>${bot ? `<div class="pie">${bot}${["aceptado", "empezado"].includes(S.estado) ? `<button class="btn texto" data-accion="retraso">Avisar de 1 hora de retraso</button>` : ""}</div>` : ""}`;
+  }
+  poner("app-a", h); refrescar();
+}
+const arreglablesSeguros = () => revisados().filter(k => puntoOk(k) && niv(k) !== "bien");
+function cuenta(ks) {
+  const dias = Math.max(...ks.map(k => Number(S.rev[k].pieza)));
+  return `Hay ${dura(COLA.reduce((t, c) => t + c.min, 0))} de trabajo delante. Esto lleva ${dura(ks.reduce((t, k) => t + Number(S.rev[k].min), 0))}, más ${MARGEN} min de margen.${dias ? ` Hay que esperar la pieza (${dias} ${dias > 1 ? "días laborables" : "día laborable"}).` : ""}`;
+}
+function refrescar() { // al escribir no se redibuja: se perdería el cursor
+  const b = $("seguir"), k = S.punto; if (b) b.disabled = S.estado === "coche" ? !cocheOk() : !puntoOk(k);
+  const o = $("ojo"); if (!o) return;
+  o.textContent = !S.rev[k].medida.trim() ? "" : !medOk(k) ? `Revise la medida: debe estar entre ${num(P[k].de)} y ${num(P[k].a)} ${P[k].u}.` : niv(k) === "bien" ? "Con esta medida está bien. El cliente lo verá así y no se le cobrará." : "";
+}
+
+// ——— Cliente ———
+function pintarB() {
+  const mio = (t, x) => `<div class="msg mio">${t}<small>${hora(x)}</small></div>`, suyo = (t, x) => `<div class="msg">${t}<small>${hora(x)}</small></div>`;
+  let m = `<p class="suave" style="text-align:center;padding-top:40px">Aquí llegará el WhatsApp del taller.</p>`;
+  if (enviado()) {
+    m = suyo(`${esc(mensaje())}<button class="enlace" data-accion="abrir">Ver mi coche</button>`, S.t.envio);
+    if (S.duda) m += mio("Tengo una duda antes de decidir.", S.t.duda);
+    if (S.duda === "contestada") m += suyo("Claro, dígame. Si lo prefiere, le llamamos.", S.t.contesta);
+    if (enMarcha()) m += mio(`Sí, arreglen: ${nombres(S.elegidos)}.`, S.t.resp) + suyo(`Perfecto. Son ${euros(total(S.elegidos))}.`, S.t.resp);
+    if (S.estado === "rechazado") m += mio("No, gracias." + (S.motivo ? ` ${MOTIVOS[S.motivo]}.` : ""), S.t.resp) + suyo("Entendido. Puede recoger el coche cuando quiera.", S.t.resp);
+    if (S.retraso && enMarcha()) m += suyo(`Vamos con retraso. Nueva hora: ${fecha(S.fin).toLowerCase()}.`, S.t.retraso);
+    if (S.estado === "listo") m += suyo(`Su ${esc(S.modelo)} está listo para recoger. Total: ${euros(total(S.elegidos))}.`, S.t.listo);
+  }
+  let pag = "";
+  if (ui.pagina === "inicio") pag = paginaInicio(); else if (ui.pagina) pag = paginaPunto(ui.pagina);
+  if (poner("app-b", barra(TALLER) + `<div class="contenido">${m}</div>${pag}`) && $("visor")) pintarVisor();
+}
+function paginaInicio() {
+  const A = arreglables(), puede = S.estado === "enviado" && A.length, E = S.elegidos, marcha = enMarcha();
+  const info = k => `<button class="linea-l" data-detalle="${k}"><span><b>${P[k].pieza}</b><span class="suave">${P[k].corto(med(k))}</span><span class="c-${niv(k)}" style="font-size:14px;font-weight:600">${ESTADO_P[niv(k)]}</span></span><span class="der">${niv(k) === "bien" ? "" : euros(pre(k)) + "<br>"}<span class="c-az">Ver y oír</span></span></button>`;
+  const pasos = marcha && `<ul class="marcha"><li class="ya">Revisado, ${hora(S.t.envio)}</li><li class="ya">Aceptado por usted, ${hora(S.t.resp)}</li><li class="${S.estado !== "aceptado" ? "ya" : ""}">En marcha${S.t.empieza && S.estado !== "aceptado" ? ", " + hora(S.t.empieza) : ""}</li><li class="${S.estado === "listo" ? "ya" : ""}">Listo para recoger${S.estado === "listo" ? ", " + hora(S.t.listo) : ""}</li></ul>`;
+  const cambia = `<button class="btn texto" data-accion="cambiar-respuesta">Cambiar mi respuesta</button>`;
+  const pie = !A.length ? "" : S.estado === "enviado" ? (E.length ? `<div class="total"><span>Total, impuestos incluidos</span><b>${euros(total(E))}</b></div><button class="btn si" data-accion="si">Sí, arreglen ${nombres(E)}</button>` : `<button class="btn si" disabled>Marque lo que quiere arreglar</button>`) + `<div class="fila"><button class="btn linea" data-accion="no">No, gracias</button><button class="btn linea" data-accion="duda">Tengo una duda</button></div>`
+    : S.estado === "rechazado" ? (S.motivo ? "<b>Respondió que no</b>" : `<b>¿Por qué no? Es opcional</b>${Object.entries(MOTIVOS).map(([k, t]) => `<button class="btn linea" data-motivo="${k}">${t}</button>`).join("")}`) + cambia
+    : S.estado === "aceptado" ? cambia : S.estado === "empezado" ? `<p class="suave">El taller ya empezó. Para cambiar algo, llame al taller.</p>` : "";
+  return `<div class="pagina"><div class="barra"><span>${TALLER}</span><button data-accion="cerrar">Cerrar</button></div><div class="contenido">
+    <div class="ancho">${svg(COCHE + revisados().map(k => punto(k, niv(k))).join(""), "Su coche, con los puntos revisados")}</div>
+    <div><p style="margin-bottom:8px">${placa(S.matricula)} ${esc(S.modelo)}</p><h2 class="grande">${S.estado === "listo" ? "Su coche está listo" : marcha ? "Así va su coche" : titular()}</h2></div>
+    ${marcha ? `${S.estado === "listo" ? "" : `<div class="cuando"><span class="suave">Estará listo</span><b>${fecha(S.fin)}</b><span class="suave">Si cambia, le avisaremos aquí y por WhatsApp.</span></div>`}${pasos}` : ""}
+    <div class="lista">${revisados().map(k => puede && A.includes(k) ? `<div class="elige"><label><input type="checkbox" data-elige="${k}" aria-label="Arreglar ${P[k].nombre.toLowerCase()}"${E.includes(k) ? " checked" : ""}></label>${info(k)}</div>` : info(k)).join("")}</div>
+    ${puede && E.length ? `<div class="cuando"><span class="suave">Si acepta ahora, estaría listo</span><b>${fecha(entrega(E))}</b><span class="suave">${cuenta(E)}</span></div>` : ""}
+    ${S.foto ? `<div><p class="suave" style="margin-bottom:6px">Foto hecha por el taller</p><img class="fotoreal" src="${esc(S.foto)}" alt="Foto hecha por el taller"></div>` : ""}
+    <p class="suave">${A.length ? "Si aparece algo más, el taller le preguntará antes de hacerlo." : "No hay nada que pagar por arreglos. Puede recoger el coche."}</p></div>${pie ? `<div class="pie">${pie}</div>` : ""}</div>`;
+}
+function paginaPunto(k) {
+  const n = niv(k), puede = S.estado === "enviado" && n !== "bien", esta = S.elegidos.includes(k);
+  return `<div class="pagina"><div class="barra"><span>${P[k].pieza}</span><button data-accion="a-inicio">Atrás</button></div><div class="contenido"><div class="ancho" id="visor"></div>
+    <div><h2 class="grande">${P[k].corto(med(k))}</h2><p class="c-${n}" style="font-weight:600;margin-top:4px">${ESTADO_P[n]}</p></div><p>${P[k][n]}</p>
+    ${n === "bien" ? "" : `<div class="lista"><div class="linea-l"><span>Precio, impuestos incluidos</span><b>${euros(pre(k))}</b></div><div class="linea-l"><span>Tiempo de trabajo</span><b>${dura(Number(S.rev[k].min))}</b></div><div class="linea-l"><span>La pieza</span><b>${PIEZAS[S.rev[k].pieza]}</b></div></div>`}
+    <p class="suave">La simulación es un esquema hecho con la medida que tomó el mecánico.</p></div>${puede ? `<div class="pie"><button class="btn ${esta ? "linea" : "si"}" data-accion="alternar">${esta ? "Quitar del arreglo" : "Añadir al arreglo"}</button></div>` : ""}</div>`;
+}
+
+// ——— Visor: dibujo, subtítulo y voz van juntos ———
+function pintarVisor() {
+  const v = $("visor"); if (!v) return;
+  const E = escenas(ui.pagina, med(ui.pagina)), e = E[ui.esc];
+  v.innerHTML = `${e[2]()}<p class="subt" aria-live="polite">${e[1]}</p><div class="pasos">${E.map((x, i) => `<button data-escena="${i}" class="${i <= ui.esc ? "ya" : ""}${i === ui.esc ? " activo" : ""}">${x[0]}</button>`).join("")}</div>
+    <div class="mandos"><button class="play" data-accion="sonar">${ui.suena ? "Parar" : ui.esc ? "Seguir desde aquí" : "Ver la explicación"}</button><button data-accion="voz" aria-pressed="${ui.voz}">${ui.voz ? "Con voz" : "Sin voz"}</button></div>`;
+}
+const synth = window.speechSynthesis;
+function callar() { ui.turno++; ui.suena = false; if (synth) synth.cancel(); }
+function tocar() {
+  const turno = ++ui.turno; if (synth) synth.cancel();
+  ui.suena = true; pintarVisor();
+  const E = escenas(ui.pagina, med(ui.pagina)), t = E[ui.esc][1]; let hecho = false;
+  const sigue = () => { if (hecho || turno !== ui.turno) return; hecho = true; setTimeout(() => { if (turno !== ui.turno) return; if (ui.esc < E.length - 1) { ui.esc++; tocar(); } else { ui.suena = false; ui.esc = 0; pintarVisor(); } }, 900); };
+  const voces = synth ? synth.getVoices().filter(v => v.lang.toLowerCase().startsWith("es")) : [];
+  if (ui.voz && synth && window.SpeechSynthesisUtterance) {
+    const u = new SpeechSynthesisUtterance(t); u.lang = "es-ES"; u.rate = .96;
+    u.voice = voces.find(v => /natural|google/i.test(v.name) && v.lang === "es-ES") || voces.find(v => v.lang === "es-ES") || voces[0] || null;
+    u.onend = sigue; u.onerror = () => setTimeout(sigue, t.length * 60); synth.speak(u);
+    setTimeout(sigue, t.length * 130 + 5000); // por si el móvil no avisa de que terminó
+  } else setTimeout(sigue, t.length * 60 + 800);
+}
+
+// ——— Dueño ———
+function pintarC() {
+  const L = HISTORIAL.slice();
+  if (contestado()) arreglables().forEach((k, i) => L.push({ cliente: "\u0000nuevo", p: k, precio: pre(k), si: S.estado !== "rechazado" && S.elegidos.includes(k), min: Math.max(1, Math.round((S.t.resp - S.t.envio) / 6e4)), motivo: i ? null : S.motivo, otra: i > 0 }));
+  const si = L.filter(x => x.si), veces = {}; L.filter(x => !x.otra).forEach(x => veces[x.cliente] = (veces[x.cliente] || 0) + 1);
+  const V = Object.values(veces), R = L.filter(x => !x.otra), media = Math.round(R.reduce((t, x) => t + x.min, 0) / R.length);
+  let f = ahora(); const agenda = COLA.map(c => { f = sumar(f, c.min); return [c.coche, f]; }); if (S.estado === "aceptado" || S.estado === "empezado") agenda.push([S.modelo, S.fin]);
+  poner("app-c", barra("Este mes") + `<div class="contenido"><p class="grande"><span id="st-si">${si.length} de ${L.length}</span> arreglos aceptados</p>
+    <p>Son <b id="st-dinero">${euros(si.reduce((t, x) => t + x.precio, 0))}</b>. De media, los clientes contestan en <b id="st-media">${media} min</b>.</p>
+    ${S.estado === "enviado" && arreglables().length ? `<p class="c-az">Falta la respuesta de ${esc(S.nombre)}: hasta ${euros(total(arreglables()))}.</p>` : ""}
+    <div class="tabla"><h3>Próximas entregas</h3><div id="agenda">${agenda.map(([c, d]) => `<div class="dato"><span>${esc(c)}</span><b>${fecha(d)}</b></div>`).join("")}</div></div>
+    <div class="tabla"><h3>Qué aceptan</h3>${Object.entries(P).map(([k, p]) => { const t = L.filter(x => x.p === k), s = t.filter(x => x.si).length; return `<div class="dato"><span>${p.nombre}</span><span class="tira"><i style="width:${s / t.length * 100}%"></i></span><span>${s} de ${t.length}</span></div>`; }).join("")}</div>
+    <div class="tabla"><h3>Por qué dicen que no</h3>${Object.entries(MOTIVOS).map(([k, t]) => [t, L.filter(x => x.motivo === k).length]).filter(x => x[1]).map(x => `<div class="dato"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("")}</div>
+    <div class="tabla"><h3>Clientes que vuelven</h3><p><span id="st-vuelven">${V.filter(n => n > 1).length} de ${V.length}</span> trajeron el coche más de una vez.</p></div></div>`);
+}
+
+const puesto = {};
+function poner(id, h) { // solo redibuja si algo cambió, y no pierde por dónde iba leyendo
+  if (puesto[id] === h) return false; const P0 = $(id).querySelector(".pagina"), y = P0 ? P0.querySelector(".contenido").scrollTop : 0, misma = P0 && ui.pagina === ui.antesPag;
+  puesto[id] = h; $(id).innerHTML = h; const P1 = $(id).querySelector(".pagina"); if (id === "app-b") { if (P1 && misma) P1.querySelector(".contenido").scrollTop = y; ui.antesPag = ui.pagina; } return true;
+}
+function pintar() {
+  if (!enviado() || !S.visto) ui.pagina = null;
+  pintarA(); pintarB(); pintarC();
+  $("deshacer").disabled = !pila.length;
+  ["a", "b", "c"].forEach(id => $("lado-" + id).classList.toggle("oculto", ui.ver !== id));
+  document.querySelectorAll(".elegir button").forEach(b => b.classList.toggle("activo", b.dataset.ver === ui.ver));
+}
+const limpiaPunto = () => { const r = S.rev[S.punto]; if (r && !r.medida.trim()) delete S.rev[S.punto]; S.punto = null; S.estado = "revision"; };
+const ya = () => +ahora();
+const ACCIONES = {
+  nuevo: () => hacer(() => { S.estado = "coche"; }), ejemplo: () => hacer(() => Object.assign(S, EJEMPLO)), "a-revision": () => hacer(() => { S.estado = "revision"; }),
+  volver: () => hacer(() => { if (S.estado === "punto") limpiaPunto(); else S.estado = { coche: "lista", revision: "coche", whatsapp: "revision" }[S.estado]; }),
+  "guardar-punto": () => hacer(limpiaPunto), "quitar-punto": () => hacer(() => { delete S.rev[S.punto]; S.punto = null; S.estado = "revision"; }),
+  "quitar-foto": () => hacer(() => { S.foto = null; }), "a-whatsapp": () => hacer(() => { S.estado = "whatsapp"; }),
+  enviar: () => hacer(() => { S.estado = "enviado"; S.t.envio = ya(); ui.ficha = true; if (movil()) ui.ver = "b"; }),
+  ficha: () => { ui.ficha = true; pintar(); }, "a-lista": () => { ui.ficha = false; pintar(); },
+  abrir: () => { ui.pagina = "inicio"; S.visto ? pintar() : hacer(() => { S.visto = true; }); },
+  cerrar: () => { ui.pagina = null; pintar(); }, "a-inicio": () => { callar(); ui.pagina = "inicio"; pintar(); },
+  alternar: () => { const k = ui.pagina; callar(); ui.pagina = "inicio"; elegir(k); },
+  si: () => hacer(() => { S.estado = "aceptado"; S.t.resp = ya(); S.fin = +entrega(S.elegidos); }), no: () => hacer(() => { S.estado = "rechazado"; S.t.resp = ya(); }),
+  duda: () => hacer(() => { S.duda = "pendiente"; S.t.duda = ya(); ui.pagina = null; }), contestar: () => hacer(() => { S.duda = "contestada"; S.t.contesta = ya(); }),
+  "cambiar-respuesta": () => hacer(() => { S.estado = "enviado"; S.motivo = null; S.fin = null; S.retraso = 0; }),
+  empezar: () => hacer(() => { S.estado = "empezado"; S.t.empieza = ya(); }), retraso: () => hacer(() => { S.fin = +sumar(S.fin, 60); S.retraso++; S.t.retraso = ya(); }),
+  listo: () => hacer(() => { S.estado = "listo"; S.t.listo = ya(); if (movil()) ui.ver = "b"; }),
+  sonar: () => { if (ui.suena) { callar(); pintarVisor(); } else tocar(); }, voz: () => { ui.voz = !ui.voz; if (ui.suena) tocar(); else pintarVisor(); },
+};
+const elegir = k => hacer(() => { S.elegidos = S.elegidos.includes(k) ? S.elegidos.filter(x => x !== k) : Object.keys(P).filter(x => x === k || S.elegidos.includes(x)); });
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset;
+  if (d.ver) { callar(); ui.ver = d.ver; pintar(); if ($("visor")) pintarVisor(); return; }
+  if (d.punto) return hacer(() => { const p = P[d.punto]; S.punto = d.punto; S.estado = "punto"; if (!S.rev[d.punto]) S.rev[d.punto] = { medida: "", precio: String(p.precio), min: p.min, pieza: 0 }; });
+  if (d.detalle) { callar(); ui.esc = 0; ui.pagina = d.detalle; return pintar(); }
+  if (d.escena) { ui.esc = Number(d.escena); if (ui.suena) tocar(); else pintarVisor(); return; }
+  if (d.motivo) return hacer(() => { S.motivo = d.motivo; });
+  if (ACCIONES[d.accion]) ACCIONES[d.accion]();
+});
+document.addEventListener("focusin", e => { if (e.target.dataset.campo) antes = JSON.stringify(S); });
+document.addEventListener("input", e => {
+  const c = e.target.dataset.campo; if (!c) return;
+  if (antes) { pila.push(antes); antes = null; $("deshacer").disabled = false; }
+  (S.estado === "punto" ? S.rev[S.punto] : S)[c] = e.target.value; puesto["app-a"] = null; guardar(); refrescar();
+});
+document.addEventListener("change", e => {
+  if (e.target.dataset.elige) return elegir(e.target.dataset.elige);
+  if (e.target.id !== "foto" || !e.target.files[0]) return;
+  const url = URL.createObjectURL(e.target.files[0]), im = new Image(); // se encoge para que quepa en el navegador
+  im.onload = () => { const z = Math.min(1, 900 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = im.width * z; c.height = im.height * z; c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); hacer(() => { S.foto = c.toDataURL("image/jpeg", .72); }); };
+  im.onerror = () => { URL.revokeObjectURL(url); $("ojo-foto").textContent = "No se pudo abrir esa foto. Pruebe con otra en formato JPG."; }; im.src = url;
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden && ui.suena) { callar(); pintarVisor(); } });
+$("deshacer").onclick = () => { if (!pila.length) return; callar(); S = JSON.parse(pila.pop()); antes = null; guardar(); pintar(); if ($("visor")) pintarVisor(); };
+$("reiniciar").onclick = () => { callar(); ui.pagina = null; ui.ficha = false; ui.ver = "a"; hacer(() => { S = inicial(); }); };
+if (synth) synth.getVoices(); // algunos navegadores cargan las voces con retraso
+pintar();
+</script>
+</body>
+</html>
