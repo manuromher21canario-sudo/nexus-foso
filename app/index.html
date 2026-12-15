@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mira su coche - Prototipo 3.0</title>
+<title>Mira su coche - Prototipo 4.0</title>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root { --tinta:#1a2430; --gris:#5b6673; --linea:#e0e4e8; --fondo:#dfe4e8; --azul:#1f4690; --si:#1b6a49; --no:#b0322b; --justo:#8a5a00; --claro:#f4f6f7; --escena:#22303f; }
@@ -70,6 +70,19 @@
   .total { display:flex; justify-content:space-between; font-weight:600; } .total b { font-size:20px; }
   .marcha { list-style:none; margin:0; padding:0; } .marcha li { padding:0 0 16px 24px; position:relative; color:var(--gris); } .marcha li::before { content:""; position:absolute; left:0; top:5px; width:11px; height:11px; border-radius:50%; border:2px solid #a9b4bf; background:#fff; z-index:1; }
   .marcha li:not(:last-child)::after { content:""; position:absolute; left:5px; top:10px; bottom:-8px; width:2px; background:var(--linea); left:6.5px; } .marcha li.ya { color:var(--tinta); font-weight:600; } .marcha li.ya::before { background:var(--si); border-color:var(--si); }
+  .pestanas { display:flex; padding:0 20px; background:#fff; border-bottom:1px solid var(--linea); flex-shrink:0; }
+  .pestanas button { flex:1; border:0; border-bottom:3px solid transparent; background:none; padding:10px 4px; font:600 15px/1.2 inherit; color:var(--gris); }
+  .pestanas + .contenido { padding-top:16px; } .pregunta { font-size:14px; }
+  .pestanas button.activo { color:var(--tinta); border-color:var(--azul); }
+  .dia h3 { margin:0 0 4px; font-size:15px; display:flex; justify-content:space-between; align-items:baseline; } .dia h3 .suave { font-weight:400; }
+  .ev { display:flex; gap:14px; padding:10px 0; border-bottom:1px solid var(--linea); } .ev .h { width:44px; flex-shrink:0; font-weight:600; font-variant-numeric:tabular-nums; } .ev b, .ev .suave { display:block; }
+  .pregunta { display:flex; flex-direction:column; gap:8px; font-weight:600; }
+  .btn.elegido { background:#fff; color:var(--azul); border:2px solid var(--azul); }
+  .dicta { display:flex; align-items:center; justify-content:center; gap:10px; min-height:48px; border-radius:10px; background:var(--claro); color:var(--azul); font-weight:600; }
+  .onda { width:12px; height:12px; border-radius:50%; background:var(--no); animation:late 1s infinite; } @keyframes late { 50% { opacity:.25; } }
+  @media (prefers-reduced-motion: reduce) { .onda { animation:none; } }
+  .dicho { margin:0; background:var(--claro); border-left:3px solid var(--azul); padding:10px 12px; } .dicho span { display:block; margin-top:6px; color:var(--gris); font-size:13px; }
+  .faq h3 { margin:0 0 4px; font-size:15px; } .faq details { border-bottom:1px solid var(--linea); padding:12px 0; } .faq summary { font-weight:600; cursor:pointer; } .faq details p { margin:8px 0 0; color:var(--gris); }
   .tabla { border-top:1px solid var(--linea); padding-top:14px; } .tabla h3 { margin:0 0 8px; font-size:15px; }
   .dato { display:flex; align-items:center; gap:10px; font-size:14px; padding:5px 0; } .dato > span:first-child { flex:1; }
   .tira { width:110px; height:8px; background:#e2e7eb; } .tira i { display:block; height:100%; background:var(--azul); }
@@ -90,7 +103,7 @@
 </style>
 </head>
 <body>
-<div class="cab"><div><h1>Mira su coche</h1><p>Prototipo 3.0. Empiece por el móvil del mecánico.</p></div>
+<div class="cab"><div><h1>Mira su coche</h1><p>Prototipo 4.0. Empiece por el móvil del mecánico.</p></div>
   <div class="acciones"><button id="deshacer" disabled>Deshacer</button><button id="reiniciar">Empezar de nuevo</button></div></div>
 <div class="elegir"><button data-ver="a">Mecánico</button><button data-ver="b">Cliente</button><button data-ver="c">Dueño</button></div>
 <div class="escena">
@@ -98,10 +111,10 @@
   <div class="lado" id="lado-b"><div class="etiqueta">Cliente</div><div class="movil"><div class="pantalla chat" id="app-b"></div></div></div>
   <div class="lado" id="lado-c"><div class="etiqueta">Dueño del taller</div><div class="movil"><div class="pantalla" id="app-c"></div></div></div>
 </div>
-<p class="nota-proto">Datos de ejemplo. No se envía nada: lo que escriba y la foto se quedan en este navegador. La simulación es un esquema hecho con la medida del mecánico, no una grabación del coche.</p>
+<p class="nota-proto">Datos de ejemplo. No se envía nada: lo que escriba y la foto se quedan en este navegador. La simulación es un esquema hecho con la medida del mecánico, no una grabación del coche. El dictado es de ejemplo: en esta demo no escucha de verdad.</p>
 
 <script>
-const CLAVE = "proto-mira-su-coche-3", TALLER = "Taller Ejemplo";
+const CLAVE = "proto-mira-su-coche-4", TALLER = "Taller Ejemplo";
 const EJEMPLO = { matricula: "1234 KLM", modelo: "Seat Ibiza", nombre: "Carmen", telefono: "600 000 000" };
 const num = n => n.toLocaleString("es-ES", { maximumFractionDigits: 2, useGrouping: "always" });
 const euros = n => num(n) + " €";
@@ -114,7 +127,8 @@ const $ = id => document.getElementById(id);
 const HORARIO = [[8, 13], [15, 18]];                                   // lunes a viernes
 const FESTIVOS = ["1-1", "6-1", "1-5", "15-8", "12-10", "1-11", "6-12", "8-12", "25-12"]; // el taller añadiría los suyos
 const COLA = [{ coche: "Ford Focus", matricula: "9012 FGH", de: "Ana", min: 90, est: "En marcha" }, { coche: "Opel Corsa", matricula: "3456 JKL", de: "Luis", min: 60, est: "En espera" }];
-const MARGEN = 30, PIEZAS = { 0: "Está en el taller", 1: "Llega en 1 día laborable", 2: "Llega en 2 días laborables", 5: "Llega en 5 días laborables" };
+const MARGEN = 30, PIEZAS = { 0: "Está en el taller", 1: "Llega en 1 día laborable", 2: "Llega en 2 días laborables", 3: "Llega en 3 días laborables", 5: "Llega en 5 días laborables" };
+const CITAS = [{ coche: "Toyota Yaris", de: "Marta", dias: 1, h: 9, que: "revisión" }, { coche: "Kia Picanto", de: "Iván", dias: 2, h: 8, que: "ruido al frenar" }, { coche: "Peugeot 208", de: "Rosa", dias: 3, h: 15, que: "cambio de aceite" }];
 const ahora = () => new Date(window.AHORA || Date.now());
 const abre = d => d.getDay() % 6 !== 0 && !FESTIVOS.includes(d.getDate() + "-" + (d.getMonth() + 1));
 const alas = (d, h) => { const x = new Date(d); x.setHours(h, 0, 0, 0); return x; };
@@ -131,17 +145,18 @@ function sumar(desde, min) { // avanza solo por horas en las que el taller está
     d = otroDia(d);
   }
 }
+const laborable = (desde, n) => { let p = new Date(desde); for (let i = 0; i < n;) { p = otroDia(p); if (abre(p)) i++; } return p; }; // n días en que el taller abre
 function cuando(desde, min, diasPieza) {
   let ini = sumar(desde, COLA.reduce((t, c) => t + c.min, 0));
-  if (diasPieza) { let p = new Date(desde); for (let i = 0; i < diasPieza;) { p = otroDia(p); if (abre(p)) i++; } ini = new Date(Math.max(ini, alas(p, 10))); }
+  if (diasPieza) ini = new Date(Math.max(ini, alas(laborable(desde, diasPieza), 10))); // la pieza llega a las 10:00
   const f = sumar(ini, min + MARGEN); return new Date(Math.ceil(f / 9e5) * 9e5);
 }
 const hora = f => new Date(f).toLocaleTimeString("es-ES", { hour: "numeric", minute: "2-digit" });
-function fecha(f) {
+function nomDia(f) {
   const d = new Date(f), hoy = ahora();
-  const dia = d.toDateString() === hoy.toDateString() ? "Hoy" : d.toDateString() === otroDia(hoy).toDateString() ? "Mañana" : d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase()).replace(",", "");
-  return `${dia} a las ${hora(d)}`;
+  return d.toDateString() === hoy.toDateString() ? "Hoy" : d.toDateString() === otroDia(hoy).toDateString() ? "Mañana" : d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase()).replace(",", "");
 }
+const fecha = f => `${nomDia(f)} a las ${hora(f)}`;
 const dura = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
 
 // ——— Averías. Lo que se dice, lo que se oye y lo que se dibuja sale de la medida real ———
@@ -165,6 +180,22 @@ const P = {
     mal: "Con tan poca carga, el motor de arranque puede no tener fuerza y el coche no arrancaría.", justo: "Está algo baja. Si sigue bajando, un día podría no arrancar. Pregunte al taller si basta con cargarla.", bien: "Tiene buena carga. No hay que hacer nada ahora.",
     arreglo: "El arreglo consiste en poner una batería nueva y comprobar que el coche la carga bien." },
 };
+// Dictado: en la demo es de ejemplo (no escucha de verdad). En la app real, el móvil pasaría la voz a texto.
+const DICTADO = {
+  frenos: { frase: "Pastillas delanteras, quedan dos y medio. Ochenta euros, una hora. Hay que pedirlas: llegan en dos días.", campos: { medida: "2,5", precio: "80", min: 60, pieza: 2 } },
+  aceite: { frase: "Aceite y filtro, lleva dieciséis mil kilómetros. Sesenta y cinco euros, tres cuartos de hora. Lo tengo aquí.", campos: { medida: "16.000", precio: "65", min: 45, pieza: 0 } },
+  bateria: { frase: "Batería, da once con ocho. Ciento diez euros, media hora. Hay que pedirla: llega mañana.", campos: { medida: "11,8", precio: "110", min: 30, pieza: 1 } },
+};
+// Preguntas que hacen siempre los clientes. Las respuestas las escribe el taller una vez.
+const FAQ = [
+  ["¿Es grave?", "Mire el color de cada punto: rojo, conviene arreglarlo; amarillo, puede esperar un poco; verde, está bien. Si tiene dudas con el suyo, pregúntenos."],
+  ["¿Puedo conducir así hasta que lo arreglen?", "Depende de cada coche, y solo se lo puede decir el mecánico que lo ha visto. Pregúntenos con el botón de abajo y le contestamos."],
+  ["¿Cuándo me lo dan?", "La fecha que ve ya cuenta el trabajo que tenemos delante y cuándo llegan las piezas. Si cambia, le avisamos aquí y por WhatsApp."],
+  ["¿Por qué cuesta esto?", "El precio incluye la pieza, la mano de obra y los impuestos. No le cobraremos nada que usted no haya aceptado aquí."],
+  ["¿Lo cubre la garantía?", "Nuestras reparaciones tienen garantía de al menos 3 meses o 2.000 km. Si su coche tiene garantía del fabricante, pregúntenos."],
+  ["¿No se puede arreglar en vez de cambiar?", "Hay piezas que se gastan y no se arreglan, como las pastillas o el aceite. Si en su caso hubiera otra opción, se la diríamos."],
+  ["¿Seguro que hace falta?", "En «Ver y oír» tiene la medida que tomamos, comparada con una pieza nueva. Si quiere, al recoger el coche le enseñamos la pieza vieja."],
+];
 const ESTADO_P = { mal: "Conviene arreglarlo", justo: "Puede esperar un poco", bien: "Está bien" };
 const MOTIVOS = { caro: "Me parece caro", "mas-adelante": "Lo haré más adelante", otro: "Prefiero otro taller" };
 const HISTORIAL = [["Luis", "frenos", 80, 1, 4], ["Marta", "aceite", 65, 1, 2], ["Jorge", "bateria", 110, 0, 15, "caro"], ["Ana", "frenos", 80, 1, 6], ["Pedro", "aceite", 65, 1, 3], ["Rosa", "aceite", 65, 0, 20, "mas-adelante"], ["Luis", "bateria", 110, 1, 5], ["Elena", "frenos", 95, 1, 8], ["Marta", "aceite", 65, 1, 1], ["Iván", "frenos", 80, 0, 30, "mas-adelante"], ["Ana", "bateria", 110, 1, 4], ["Pedro", "aceite", 65, 1, 3]]
@@ -231,7 +262,7 @@ function escenas(k, m) {
 // lista → coche → revision ⇄ punto → whatsapp → enviado → aceptado/rechazado → empezado → listo
 const inicial = () => ({ estado: "lista", matricula: "", modelo: "", nombre: "", telefono: "", rev: {}, punto: null, foto: null, visto: false, duda: null, elegidos: [], motivo: null, fin: null, retraso: 0, t: {} });
 let S = inicial(), pila = [], antes = null;
-const ui = { ver: "a", pagina: null, ficha: false, esc: 0, suena: false, voz: true, turno: 0 };
+const ui = { ver: "a", pagina: null, ficha: false, cal: false, escucha: false, esc: 0, suena: false, voz: true, turno: 0 };
 try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.estado) S = { ...inicial(), ...g }; } catch (e) {}
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(S)); } catch (e) {} };
 function hacer(cambio) { pila.push(JSON.stringify(S)); cambio(); guardar(); pintar(); }
@@ -268,7 +299,8 @@ function pintarA() {
   const n = esc(S.nombre); let h;
   if (S.estado === "lista" || (enviado() && !ui.ficha)) {
     const s = enviado() && situacion();
-    h = barra("Coches de hoy") + `<div class="contenido"><div class="lista">${s ? fila(S.modelo, S.matricula, S.nombre, s[0], s[1], "ficha") : ""}${COLA.map(c => fila(c.coche, c.matricula, c.de, c.est, "c-az")).join("")}${fila("Renault Clio", "5678 BCD", "Pedro", "Listo", "c-bien")}</div></div>${s ? "" : `<div class="pie"><button class="btn" data-accion="nuevo">Revisar un coche</button></div>`}`;
+    const tabs = `<div class="pestanas"><button data-accion="vista-hoy" class="${ui.cal ? "" : "activo"}" aria-pressed="${!ui.cal}">Hoy</button><button data-accion="vista-cal" class="${ui.cal ? "activo" : ""}" aria-pressed="${ui.cal}">Calendario</button></div>`;
+    h = barra(ui.cal ? "Calendario" : "Coches de hoy") + tabs + (ui.cal ? calendario() : `<div class="contenido"><div class="lista">${s ? fila(S.modelo, S.matricula, S.nombre, s[0], s[1], "ficha") : ""}${COLA.map(c => fila(c.coche, c.matricula, c.de, c.est, "c-az")).join("")}${fila("Renault Clio", "5678 BCD", "Pedro", "Listo", "c-bien")}</div></div>${s ? "" : `<div class="pie"><button class="btn" data-accion="nuevo">Revisar un coche</button></div>`}`);
   } else if (S.estado === "coche") {
     h = barra("¿Qué coche es?", "volver") + `<div class="contenido">${campo("matricula", "Matrícula", S.matricula, "0000 XXX")}${campo("modelo", "Coche", S.modelo, "Marca y modelo")}${campo("nombre", "Nombre del cliente", S.nombre)}${campo("telefono", "Teléfono", S.telefono, "", "tel")}<button class="btn texto" data-accion="ejemplo">Rellenar con un ejemplo</button></div><div class="pie"><button class="btn" id="seguir" data-accion="a-revision">Seguir</button></div>`;
   } else if (S.estado === "revision") {
@@ -280,8 +312,10 @@ function pintarA() {
       <div class="pie"><button class="btn" data-accion="a-whatsapp"${revOk() ? "" : " disabled"}>Preparar el WhatsApp</button></div>`;
   } else if (S.estado === "punto") {
     const k = S.punto, p = P[k], r = S.rev[k];
-    h = barra(p.pieza, "volver") + `<div class="contenido"><label class="medida">${p.pide}<input type="text" data-campo="medida" inputmode="decimal" value="${esc(r.medida)}" placeholder="${p.ej}" autocomplete="off"></label><p class="ojo" id="ojo"></p>
-      ${campo("precio", "Precio con impuestos (€)", r.precio, "", "decimal")}${opciones("min", "¿Cuánto se tarda?", r.min, [30, 45, 60, 90, 120, 180, 240, 480].map(x => [x, dura(x)]))}${opciones("pieza", "¿Y la pieza?", r.pieza, Object.entries(PIEZAS))}</div>
+    const dicta = ui.escucha ? `<div class="dicta" role="status"><span class="onda"></span>Escuchando…</div>` : `<button class="btn linea" data-accion="dictar">Dictar en vez de escribir</button>`;
+    const tiene = !Number(r.pieza);
+    h = barra(p.pieza, "volver") + `<div class="contenido">${dicta}${r.dicho ? `<p class="dicho">«${esc(r.dicho)}»<span>Dictado de ejemplo: en esta demo no escucha de verdad. Revise los datos.</span></p>` : ""}<label class="medida">${p.pide}<input type="text" data-campo="medida" inputmode="decimal" value="${esc(r.medida)}" placeholder="${p.ej}" autocomplete="off"></label><p class="ojo" id="ojo"></p>
+      ${campo("precio", "Precio con impuestos (€)", r.precio, "", "decimal")}${opciones("min", "¿Cuánto se tarda?", r.min, [30, 45, 60, 90, 120, 180, 240, 480].map(x => [x, dura(x)]))}<div class="pregunta"><span>¿Tienes la pieza?</span><div class="fila"><button class="btn ${tiene ? "elegido" : "linea"}" data-pieza="0" aria-pressed="${tiene}">Sí, la tengo</button><button class="btn ${tiene ? "linea" : "elegido"}" data-pieza="1" aria-pressed="${!tiene}">Hay que pedirla</button></div></div>${tiene ? "" : opciones("pieza", "¿Cuándo llega?", r.pieza, [1, 2, 3, 5].map(x => [x, `En ${x} ${x > 1 ? "días laborables" : "día laborable"}`]))}</div>
       <div class="pie"><button class="btn" id="seguir" data-accion="guardar-punto">Guardar</button><button class="btn texto" data-accion="quitar-punto">Dejar sin revisar</button></div>`;
   } else if (S.estado === "whatsapp") {
     h = barra(`WhatsApp para ${n}`, "volver") + `<div class="contenido"><p class="suave">El mensaje ya está escrito. Solo falta enviarlo.</p><div class="msg mio" style="max-width:100%">${esc(mensaje())}<br><span class="c-az">enlace-de-ejemplo/x7k2p9</span></div></div><div class="pie"><button class="btn si" data-accion="enviar">Enviar</button></div>`;
@@ -294,6 +328,22 @@ function pintarA() {
       <p class="suave">Teléfono: ${esc(S.telefono)}</p></div>${bot ? `<div class="pie">${bot}${["aceptado", "empezado"].includes(S.estado) ? `<button class="btn texto" data-accion="retraso">Avisar de 1 hora de retraso</button>` : ""}</div>` : ""}`;
   }
   poner("app-a", h); refrescar();
+}
+// ——— Calendario del mecánico: se llena solo con lo que ya hay en la app ———
+function calendario() {
+  const ev = []; let f = ahora();
+  COLA.forEach(c => { f = sumar(f, c.min); ev.push([f, c.coche, `Entrega a ${c.de}`]); });
+  CITAS.forEach(c => ev.push([alas(laborable(ahora(), c.dias), c.h), c.coche, `Entra: ${c.que} (${c.de})`]));
+  if (S.estado === "enviado" && arreglables().length) ev.push([ahora(), S.modelo, `Esperando que ${S.nombre} conteste`, "c-mal"]);
+  if (enMarcha()) {
+    ev.push([S.fin, S.modelo, S.estado === "listo" ? `Listo: ${S.nombre} ya está avisado` : `Entrega a ${S.nombre}`, "c-bien"]);
+    const dias = Math.max(0, ...S.elegidos.map(k => Number(S.rev[k].pieza)));
+    if (dias) ev.push([alas(laborable(S.t.resp, dias), 10), "Llega la pieza", `${nombres(S.elegidos.filter(k => Number(S.rev[k].pieza)))} para el ${S.modelo}`, "c-az"]);
+  }
+  const dias = []; for (let d = alas(ahora(), 0); dias.length < 5; d = otroDia(d)) if (abre(d)) dias.push(d);
+  return `<div class="contenido" id="calendario">${dias.map(d => { const E = ev.filter(e => new Date(e[0]).toDateString() === d.toDateString()).sort((a, b) => a[0] - b[0]);
+    return `<div class="dia"><h3>${nomDia(d)}<span class="suave">${E.length ? `${E.length} ${E.length > 1 ? "cosas" : "cosa"}` : ""}</span></h3>${E.length ? E.map(e => `<div class="ev"><span class="h">${hora(e[0])}</span><span><b>${esc(e[1])}</b><span class="suave ${e[3] || ""}">${esc(e[2])}</span></span></div>`).join("") : `<p class="suave">Nada apuntado</p>`}</div>`; }).join("")}
+    <p class="suave">No hay que apuntar nada: sale de los coches, las piezas y las fechas que ya tiene la app.</p></div>`;
 }
 const arreglablesSeguros = () => revisados().filter(k => puntoOk(k) && niv(k) !== "bien");
 function cuenta(ks) {
@@ -328,7 +378,7 @@ function paginaInicio() {
   const info = k => `<button class="linea-l" data-detalle="${k}"><span><b>${P[k].pieza}</b><span class="suave">${P[k].corto(med(k))}</span><span class="c-${niv(k)}" style="font-size:14px;font-weight:600">${ESTADO_P[niv(k)]}</span></span><span class="der">${niv(k) === "bien" ? "" : euros(pre(k)) + "<br>"}<span class="c-az">Ver y oír</span></span></button>`;
   const pasos = marcha && `<ul class="marcha"><li class="ya">Revisado, ${hora(S.t.envio)}</li><li class="ya">Aceptado por usted, ${hora(S.t.resp)}</li><li class="${S.estado !== "aceptado" ? "ya" : ""}">En marcha${S.t.empieza && S.estado !== "aceptado" ? ", " + hora(S.t.empieza) : ""}</li><li class="${S.estado === "listo" ? "ya" : ""}">Listo para recoger${S.estado === "listo" ? ", " + hora(S.t.listo) : ""}</li></ul>`;
   const cambia = `<button class="btn texto" data-accion="cambiar-respuesta">Cambiar mi respuesta</button>`;
-  const pie = !A.length ? "" : S.estado === "enviado" ? (E.length ? `<div class="total"><span>Total, impuestos incluidos</span><b>${euros(total(E))}</b></div><button class="btn si" data-accion="si">Sí, arreglen ${nombres(E)}</button>` : `<button class="btn si" disabled>Marque lo que quiere arreglar</button>`) + `<div class="fila"><button class="btn linea" data-accion="no">No, gracias</button><button class="btn linea" data-accion="duda">Tengo una duda</button></div>`
+  const pie = !A.length ? "" : S.estado === "enviado" ? (E.length ? `<div class="total"><span>Total, impuestos incluidos</span><b>${euros(total(E))}</b></div><button class="btn si" data-accion="si">Sí, arreglen ${nombres(E)}</button>` : `<button class="btn si" disabled>Marque lo que quiere arreglar</button>`) + `<div class="fila"><button class="btn linea" data-accion="no">No, gracias</button><button class="btn linea" data-accion="duda">Preguntar al taller</button></div>`
     : S.estado === "rechazado" ? (S.motivo ? "<b>Respondió que no</b>" : `<b>¿Por qué no? Es opcional</b>${Object.entries(MOTIVOS).map(([k, t]) => `<button class="btn linea" data-motivo="${k}">${t}</button>`).join("")}`) + cambia
     : S.estado === "aceptado" ? cambia : S.estado === "empezado" ? `<p class="suave">El taller ya empezó. Para cambiar algo, llame al taller.</p>` : "";
   return `<div class="pagina"><div class="barra"><span>${TALLER}</span><button data-accion="cerrar">Cerrar</button></div><div class="contenido">
@@ -338,6 +388,7 @@ function paginaInicio() {
     <div class="lista">${revisados().map(k => puede && A.includes(k) ? `<div class="elige"><label><input type="checkbox" data-elige="${k}" aria-label="Arreglar ${P[k].nombre.toLowerCase()}"${E.includes(k) ? " checked" : ""}></label>${info(k)}</div>` : info(k)).join("")}</div>
     ${puede && E.length ? `<div class="cuando"><span class="suave">Si acepta ahora, estaría listo</span><b>${fecha(entrega(E))}</b><span class="suave">${cuenta(E)}</span></div>` : ""}
     ${S.foto ? `<div><p class="suave" style="margin-bottom:6px">Foto hecha por el taller</p><img class="fotoreal" src="${esc(S.foto)}" alt="Foto hecha por el taller"></div>` : ""}
+    ${A.length ? `<div class="faq"><h3>Preguntas frecuentes</h3>${FAQ.map(([p, r]) => `<details><summary>${p}</summary><p>${r}</p></details>`).join("")}<p class="suave">Respuestas del taller. ¿No está su pregunta? Use «Preguntar al taller».</p></div>` : ""}
     <p class="suave">${A.length ? "Si aparece algo más, el taller le preguntará antes de hacerlo." : "No hay nada que pagar por arreglos. Puede recoger el coche."}</p></div>${pie ? `<div class="pie">${pie}</div>` : ""}</div>`;
 }
 function paginaPunto(k) {
@@ -416,6 +467,9 @@ const ACCIONES = {
   "cambiar-respuesta": () => hacer(() => { S.estado = "enviado"; S.motivo = null; S.fin = null; S.retraso = 0; }),
   empezar: () => hacer(() => { S.estado = "empezado"; S.t.empieza = ya(); }), retraso: () => hacer(() => { S.fin = +sumar(S.fin, 60); S.retraso++; S.t.retraso = ya(); }),
   listo: () => hacer(() => { S.estado = "listo"; S.t.listo = ya(); if (movil()) ui.ver = "b"; }),
+  "vista-hoy": () => { ui.cal = false; pintar(); }, "vista-cal": () => { ui.cal = true; pintar(); },
+  dictar: () => { if (ui.escucha) return; ui.escucha = true; pintar();
+    setTimeout(() => { ui.escucha = false; const k = S.punto; if (S.estado !== "punto" || !S.rev[k]) return pintar(); hacer(() => Object.assign(S.rev[k], DICTADO[k].campos, { dicho: DICTADO[k].frase })); }, window.DICTA_MS ?? 1500); },
   sonar: () => { if (ui.suena) { callar(); pintarVisor(); } else tocar(); }, voz: () => { ui.voz = !ui.voz; if (ui.suena) tocar(); else pintarVisor(); },
 };
 const elegir = k => hacer(() => { S.elegidos = S.elegidos.includes(k) ? S.elegidos.filter(x => x !== k) : Object.keys(P).filter(x => x === k || S.elegidos.includes(x)); });
@@ -423,6 +477,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || b.disabled) return; const d = b.dataset;
   if (d.ver) { callar(); ui.ver = d.ver; pintar(); if ($("visor")) pintarVisor(); return; }
   if (d.punto) return hacer(() => { const p = P[d.punto]; S.punto = d.punto; S.estado = "punto"; if (!S.rev[d.punto]) S.rev[d.punto] = { medida: "", precio: String(p.precio), min: p.min, pieza: 0 }; });
+  if (d.pieza) return hacer(() => { const r = S.rev[S.punto]; r.pieza = d.pieza === "0" ? 0 : (Number(r.pieza) || 1); });
   if (d.detalle) { callar(); ui.esc = 0; ui.pagina = d.detalle; return pintar(); }
   if (d.escena) { ui.esc = Number(d.escena); if (ui.suena) tocar(); else pintarVisor(); return; }
   if (d.motivo) return hacer(() => { S.motivo = d.motivo; });
@@ -443,7 +498,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden && ui.suena) { callar(); pintarVisor(); } });
 $("deshacer").onclick = () => { if (!pila.length) return; callar(); S = JSON.parse(pila.pop()); antes = null; guardar(); pintar(); if ($("visor")) pintarVisor(); };
-$("reiniciar").onclick = () => { callar(); ui.pagina = null; ui.ficha = false; ui.ver = "a"; hacer(() => { S = inicial(); }); };
+$("reiniciar").onclick = () => { callar(); ui.pagina = null; ui.ficha = false; ui.cal = false; ui.escucha = false; ui.ver = "a"; hacer(() => { S = inicial(); }); };
 if (synth) synth.getVoices(); // algunos navegadores cargan las voces con retraso
 pintar();
 </script>
