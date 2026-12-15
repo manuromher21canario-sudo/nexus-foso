@@ -82,6 +82,7 @@
   .onda { width:12px; height:12px; border-radius:50%; background:var(--no); animation:late 1s infinite; } @keyframes late { 50% { opacity:.25; } }
   @media (prefers-reduced-motion: reduce) { .onda { animation:none; } }
   .dicho { margin:0; background:var(--claro); border-left:3px solid var(--azul); padding:10px 12px; } .dicho span { display:block; margin-top:6px; color:var(--gris); font-size:13px; }
+  .aviso-voz { margin:10px 0 0; padding:10px 12px; background:#fff3dc; color:var(--tinta); font-size:13px; border-radius:8px; }
   .faq h3 { margin:0 0 4px; font-size:15px; } .faq details { border-bottom:1px solid var(--linea); padding:12px 0; } .faq summary { font-weight:600; cursor:pointer; } .faq details p { margin:8px 0 0; color:var(--gris); }
   .tabla { border-top:1px solid var(--linea); padding-top:14px; } .tabla h3 { margin:0 0 8px; font-size:15px; }
   .dato { display:flex; align-items:center; gap:10px; font-size:14px; padding:5px 0; } .dato > span:first-child { flex:1; }
@@ -404,12 +405,13 @@ function pintarVisor() {
   const v = $("visor"); if (!v) return;
   const E = escenas(ui.pagina, med(ui.pagina)), e = E[ui.esc];
   v.innerHTML = `${e[2]()}<p class="subt" aria-live="polite">${e[1]}</p><div class="pasos">${E.map((x, i) => `<button data-escena="${i}" class="${i <= ui.esc ? "ya" : ""}${i === ui.esc ? " activo" : ""}">${x[0]}</button>`).join("")}</div>
-    <div class="mandos"><button class="play" data-accion="sonar">${ui.suena ? "Parar" : ui.esc ? "Seguir desde aquí" : "Ver la explicación"}</button><button data-accion="voz" aria-pressed="${ui.voz}">${ui.voz ? "Con voz" : "Sin voz"}</button></div>`;
+    <div class="mandos"><button class="play" data-accion="sonar">${ui.suena ? "Parar" : ui.esc ? "Seguir desde aquí" : "Ver la explicación"}</button><button data-accion="voz" aria-pressed="${ui.voz}">${ui.voz ? "Con voz" : "Sin voz"}</button></div>
+    ${ui.sinVoz && ui.voz ? `<p class="aviso-voz" role="status">¿No oye nada? Suba el volumen <b>multimedia</b> del móvil (no el del timbre) y quite el modo silencio. Si sigue sin sonar, puede que el móvil no tenga voz en español: Ajustes › Texto a voz. Los subtítulos funcionan igual.</p>` : ""}`;
 }
 const synth = window.speechSynthesis;
 function callar() { ui.turno++; ui.suena = false; if (synth) synth.cancel(); }
 function tocar() {
-  const turno = ++ui.turno; if (synth) synth.cancel();
+  const turno = ++ui.turno, corta = synth && (synth.speaking || synth.pending); if (corta) synth.cancel(); // cancelar y hablar a la vez hace que algunos Android se callen
   ui.suena = true; pintarVisor();
   const E = escenas(ui.pagina, med(ui.pagina)), t = E[ui.esc][1]; let hecho = false;
   const sigue = () => { if (hecho || turno !== ui.turno) return; hecho = true; setTimeout(() => { if (turno !== ui.turno) return; if (ui.esc < E.length - 1) { ui.esc++; tocar(); } else { ui.suena = false; ui.esc = 0; pintarVisor(); } }, 900); };
@@ -417,7 +419,11 @@ function tocar() {
   if (ui.voz && synth && window.SpeechSynthesisUtterance) {
     const u = new SpeechSynthesisUtterance(t); u.lang = "es-ES"; u.rate = .96;
     u.voice = voces.find(v => /natural|google/i.test(v.name) && v.lang === "es-ES") || voces.find(v => v.lang === "es-ES") || voces[0] || null;
-    u.onend = sigue; u.onerror = () => setTimeout(sigue, t.length * 60); synth.speak(u);
+    let empezo = false; u.onstart = () => { empezo = true; if (ui.sinVoz) { ui.sinVoz = false; pintarVisor(); } };
+    u.onend = sigue; u.onerror = e => { if (/not-allowed|unavailable|audio/.test(e && e.error)) { ui.sinVoz = true; pintarVisor(); } setTimeout(sigue, t.length * 60); };
+    const habla = () => { if (turno !== ui.turno) return; synth.resume(); synth.speak(u); }; // resume: Chrome a veces deja la voz en pausa
+    corta ? setTimeout(habla, 150) : habla();
+    setTimeout(() => { if (!empezo && turno === ui.turno && ui.suena) { ui.sinVoz = true; pintarVisor(); } }, 3000); // si en 3 s no empezó, avisamos
     setTimeout(sigue, t.length * 130 + 5000); // por si el móvil no avisa de que terminó
   } else setTimeout(sigue, t.length * 60 + 800);
 }
