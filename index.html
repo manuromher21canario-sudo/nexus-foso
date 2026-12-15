@@ -221,7 +221,7 @@ function pintarRuta() {
   const R = ruta();
   $("ruta-lista").innerHTML = `<h2>Tu ruta de visitas</h2>
     ${R.length ? R.map((t, i) => `<div class="tramo"><b class="num">${i + 1}</b><span>${esc(t.nombre)}<small>${esc(t.zona)}</small></span><span class="flechas"><button data-subir="${t.id}" aria-label="Subir"${i ? "" : " disabled"}>↑</button> <button data-bajar="${t.id}" aria-label="Bajar"${i < R.length - 1 ? "" : " disabled"}>↓</button></span></div>`).join("")
-      + `<a class="b grande amarillo" style="display:grid;place-items:center;text-decoration:none;margin-top:16px" target="_blank" rel="noopener" href="${googleMaps(R)}">Abrir la ruta en Google Maps</a>`
+      + `<a class="b grande amarillo" style="display:grid;place-items:center;text-decoration:none;margin-top:16px" target="_blank" rel="noopener" href="${googleMaps(R)}">Abrir la ruta en Google Maps</a><p style="color:var(--gris);margin-top:8px">Sale desde donde estés. Para ir en guagua, elige el icono de transporte público.</p>`
       : `<p class="vacio">Todavía no has elegido talleres. Elígelos en Talleres.</p>`}<div class="abajo"></div>`;
   if (!window.maplibregl || ui.vista !== "ruta") return;
   // Mapa gratis de OpenFreeMap (sin registro ni límites). Los datos del mapa son de OpenStreetMap.
@@ -239,7 +239,7 @@ function pintarRuta() {
 }
 const lineaRuta = () => ({ type: "Feature", geometry: { type: "LineString", coordinates: ruta().filter(t => t.lat != null).map(t => [t.lon, t.lat]) } });
 const sitio = t => t.lat != null ? t.lat + "," + t.lon : encodeURIComponent(t.direccion || t.nombre + ", Las Palmas de Gran Canaria");
-const googleMaps = R => "https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=" + sitio(R[R.length - 1])
+const googleMaps = R => "https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" + sitio(R[R.length - 1])
   + (R.length > 1 ? "&waypoints=" + R.slice(0, -1).map(sitio).join("|") : "");
 
 // ——— Talleres ———
@@ -247,6 +247,17 @@ function pintarTalleres() {
   const L2 = D.talleres.filter(t => t.etapa === ui.filtro);
   $("v-talleres").innerHTML = `<div class="pad"><h2>Talleres</h2><div class="pestanas">${ETAPAS.map((n, i) => `<button data-filtro="${i}" aria-pressed="${i === ui.filtro}">${n.replace("Encontrados", "Sin elegir")} (${D.talleres.filter(t => t.etapa === i).length})</button>`).join("")}</div>
     ${L2.length ? L2.map(t => `<button class="taller" data-taller="${t.id}"><span><b>${esc(t.nombre)}</b><small>${esc(t.zona)}${t.nota ? ". " + esc(t.nota) : ""}</small></span><span class="etq">${ETAPA_UNO[t.etapa]}</span></button>`).join("") : `<p class="vacio">Ninguno en esta etapa.</p>`}<div class="abajo"></div></div>`;
+}
+
+// ——— Contactar ———
+const digitos = tel => { let d = String(tel || "").replace(/\D/g, ""); if (d.startsWith("0034")) d = d.slice(4); if (d.length === 11 && d.startsWith("34")) d = d.slice(2); return d.length === 9 ? d : ""; };
+const movilEs = tel => /^[67]/.test(digitos(tel));
+const MENSAJE = "Hola, buenas. Soy Emmanuel, un estudiante de la zona. Estoy preparando una herramienta para talleres: el cliente recibe por WhatsApp una animación que le explica lo que tiene su coche, con el precio y cuándo estará listo. ¿Podría pasarme unos 10 minutos por el taller para enseñársela y que me dé su opinión? No vengo a venderle nada, solo quiero saber si les sería útil. ¡Gracias!";
+const enlace = (href, texto, clase) => `<a class="b grande ${clase}" style="display:grid;place-items:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(href)}">${texto}</a>`;
+function contacto(t) {
+  const d = digitos(t.telefono), destino = t.lat != null ? t.lat + "," + t.lon : (t.direccion || t.nombre + ", Gran Canaria");
+  return (d ? enlace("https://wa.me/34" + d + "?text=" + encodeURIComponent(MENSAJE), "Escribir por WhatsApp", "amarillo") + enlace("tel:+34" + d, "Llamar", "borde") : "")
+    + enlace("https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=" + encodeURIComponent(destino), "Cómo llegar en guagua", "borde");
 }
 
 // ——— Decisiones ———
@@ -271,9 +282,9 @@ function hoja() {
     if (t.etapa === 1) botones.push(`<button class="b grande amarillo" data-accion="apuntar-visita">Apuntar la visita</button>`, `<button class="b grande borde" data-mover="0">Quitar de la ruta</button>`);
     if (t.etapa === 2) botones.push(`<button class="b grande amarillo" data-mover="3">Empieza a probar la app</button>`);
     if (t.etapa === 3) botones.push(COBRO_BLOQUEADO ? `<p class="aviso">Cobrar está bloqueado hasta resolver lo legal.</p>` : `<button class="b grande amarillo" data-mover="4">Ya paga</button>`);
-    c = `<h3>${esc(t.nombre)}</h3><p>${esc(t.zona)}. ${ETAPA_UNO[t.etapa]}.</p>${t.direccion ? `<p>${esc(t.direccion)}</p>` : ""}${t.horario ? `<p style="color:var(--gris)">${esc(t.horario)}</p>` : ""}${t.telefono ? `<p><a href="tel:${esc(t.telefono.replace(/[^0-9+]/g, ""))}">${esc(t.telefono)}</a></p>` : ""}${t.nota ? `<p style="margin-top:8px"><b>Lo que te dijeron:</b> ${esc(t.nota)}</p>` : ""}
+    c = `<h3>${esc(t.nombre)}</h3><p>${esc(t.zona)}. ${ETAPA_UNO[t.etapa]}.</p>${t.direccion ? `<p>${esc(t.direccion)}</p>` : ""}${t.horario ? `<p style="color:var(--gris)">${esc(t.horario)}</p>` : ""}${t.telefono ? `<p>${esc(t.telefono)}. ${movilEs(t.telefono) ? "Es un móvil: lo normal es que tenga WhatsApp." : "Es un fijo: puede que no tenga WhatsApp. Si no lo tiene, WhatsApp te avisará."}</p>` : ""}${t.nota ? `<p style="margin-top:8px"><b>Lo que te dijeron:</b> ${esc(t.nota)}</p>` : ""}
       ${h.visita ? `<textarea id="nota" maxlength="1000" placeholder="¿Qué te dijeron? Sus palabras, tal cual."></textarea><div class="botones"><button class="b borde grande" data-accion="cerrar">Cancelar</button><button class="b grande" data-accion="guardar-visita">Guardar</button></div>`
-        : `<div style="display:grid;gap:10px;margin-top:14px">${botones.join("")}<button class="b borde grande" data-accion="cerrar">Cerrar</button></div>`}`;
+        : `<div style="display:grid;gap:10px;margin-top:14px">${contacto(t)}${botones.join("")}<button class="b borde grande" data-accion="cerrar">Cerrar</button></div>`}`;
   }
   if (h.tipo === "encargar") {
     c = `<h3>Encargar a Claude</h3><p>Lo leerá la próxima vez que abras Claude en el portátil.</p><textarea id="encargo" maxlength="1000" placeholder="Por ejemplo: busca 5 talleres más en Schamann"></textarea>
